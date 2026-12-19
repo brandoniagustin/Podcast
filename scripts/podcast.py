@@ -68,6 +68,15 @@ def bcra(id_, dias=40):
     return sorted([(x["fecha"][:10], float(x["valor"])) for x in det if x.get("valor") is not None])
 
 
+def cierre_guardado():
+    """Foto del último cierre de BYMA guardada por el bot (data/byma_cierre.json). Se usa si hoy BYMA no tiene precios."""
+    ruta = os.path.join(RAIZ, "data", "byma_cierre.json")
+    try:
+        return json.load(open(ruta, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
 def byma_bonos(simbolos):
     url = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/public-bonds"
     out = {}
@@ -82,6 +91,10 @@ def byma_bonos(simbolos):
                 out[x["symbol"]] = x.get("trade") or x.get("closingPrice") or x.get("previousClosingPrice")
         if all(s in out for s in simbolos) or pg >= (j.get("content") or {}).get("page_count", 1):
             break
+    if not any(out.values()):            # fin de semana o feriado: precios del último cierre guardado
+        for x in cierre_guardado().get("bonos", []):
+            if x.get("symbol") in simbolos:
+                out[x["symbol"]] = x.get("trade") or x.get("closingPrice") or x.get("previousClosingPrice")
     return out
 
 
@@ -102,6 +115,8 @@ def vol_acciones():
     for ep in ("leading-equity", "general-equity"):
         for t0, t1 in ((True, False), (False, True)):
             tot += sum(x.get("volumeAmount") or 0 for x in byma_lista(ep, t0, t1) if x.get("denominationCcy") == "ARS")
+    if not tot:                          # fin de semana o feriado: volumen del último cierre guardado
+        tot = (cierre_guardado().get("acciones") or {}).get("total") or 0
     return tot
 
 
@@ -362,6 +377,8 @@ def guion():
 
     # --- CEDEARs: volumen y los dos que más suben y más bajan (entre los que operaron más de 10 millones)
     cd = [x for x in byma_lista("cedears") if x.get("denominationCcy") == "ARS" and (x.get("volume") or 0) > 0]
+    if not cd:                           # fin de semana o feriado: último cierre guardado
+        cd = [x for x in cierre_guardado().get("cedears", []) if x.get("denominationCcy") == "ARS" and (x.get("volume") or 0) > 0]
     if cd:
         vc = sum(x.get("volumeAmount") or 0 for x in cd)
         mv = sorted([(x["symbol"], ((x.get("trade") or x.get("closingPrice")) / x["previousClosingPrice"] - 1) * 100) for x in cd
@@ -433,7 +450,7 @@ def guion():
             t += f", el patrimonio de la industria es de {dec(p['total'] / 1e12)} billones de pesos"
         if p.get("flujo"):
             fl = p["flujo"] / 1e9
-            t += f", con {'suscripciones' if fl > 0 else 'rescates'} netos por {n(abs(fl), 'm')} mil millones" if abs(fl) >= 1 else ""
+            t += f", con {'suscripciones netas' if fl > 0 else 'rescates netos'} por {n(abs(fl), 'm')} mil millones" if abs(fl) >= 1 else ""
         t += "."
         D = repo("FCI/main/data/fondos.json") or {}
         if D.get("filas"):
