@@ -103,10 +103,12 @@
 .bx.sec{background:transparent;color:var(--txt);border:1px solid var(--line)}
 .bajada a{color:var(--acc)}
 </style>
+<style>.aviso-legal{margin:12px auto 0;padding-top:10px;border-top:1px solid rgba(128,128,128,.28);text-align:center;font-size:12px;line-height:1.6;max-width:980px}.aviso-legal b{font-weight:600}</style>
+<style>.leyenda-autor{margin:4px 0 0;text-align:center;font-size:12px;font-style:italic;opacity:.72;line-height:1.5}.leyenda-autor span{white-space:nowrap}</style>
 </head>
 <body>
 <div class="acab">
-  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Podcast</span><span class="t-m">MERCADO CONTADO</span><span class="t-s">EL CIERRE EN 3 MINUTOS</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i></div>
+  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Podcast</span><span class="t-m">MERCADO CONTADO</span><span class="t-s">EL CIERRE EN 3 MINUTOS</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i><p class="leyenda-autor">La información es de carácter informativo y no constituye una recomendación de inversión. · <span>Autor: @brandoniagustin</span></p></div>
   <div class="acab-der"><span>Nuevo episodio <b>cada día hábil, 19:30</b></span><span>Dólar, BCRA, acciones, bonos, tasas, ONs y FCI</span></div>
 </div>
 <main>
@@ -125,7 +127,7 @@
 </main>
 <footer>
   Locución generada automáticamente con inteligencia artificial (voz "Tomás", español de Argentina) a partir de los datos del sitio. Puede contener errores de lectura.
-  <div class="disc">La información es de carácter informativo y no constituye una recomendación de inversión. · Autor: <b>@brandoniagustin</b></div>
+  <div class="aviso-legal">La información es de carácter informativo y no constituye una recomendación de inversión.<br>Informe elaborado por <b>Agustín Brandoni</b>, Contador Público, Magíster en Finanzas e idóneo en mercado de capitales, en base a información pública de BYMA, A3 Mercados, BCRA, BNA, CAFCI y ArgentinaDatos.</div>
 </footer>
 <script>
 const $=s=>document.querySelector(s);
@@ -144,5 +146,8 @@ fetch("episodios.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():[
 });
 </script>
 <script src="/nav.js"></script>
+<style>.acab{position:sticky;top:var(--navh,45px);z-index:40;background:radial-gradient(ellipse at 50% 0%,rgba(116,172,223,.22),transparent 65%),var(--bg);box-shadow:0 1px 0 var(--line,rgba(128,128,128,.25))}
+section[id],div[id].bloque,h2[id]{scroll-margin-top:calc(var(--navh,45px) + var(--cabh,140px) + 10px)}</style>
+<script>(function(){ const cab=document.querySelector(".acab"); if(!cab) return; const f=()=>{ const n=document.getElementById("bnav"), r=document.documentElement.style; r.setProperty("--navh",(n?n.offsetHeight:0)+"px"); r.setProperty("--cabh",cab.offsetHeight+"px"); }; f(); setTimeout(f,600); addEventListener("resize",f); addEventListener("load",f); })();</script>
 </body>
 </html>
