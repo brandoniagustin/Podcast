@@ -233,6 +233,11 @@ def variacion(v, d=2):
     return f"{'una suba' if v > 0 else 'una baja'} de {dec(v, d)} por ciento"
 
 
+def ar(v, d=2):
+    """1662.91 -> '1.662,91' (formato argentino, para el texto del post)."""
+    return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
 def fecha_txt(f, con_dia=True):
     d = date.fromisoformat(f)
     return (f"{DIAS[d.weekday()]} " if con_dia else "") + f"{n(d.day)} de {MESES[d.month - 1]}"
@@ -278,6 +283,7 @@ def guion():
         t = f"Arrancamos por el dólar. El MEP cerró en {pesos(mep)}"
         if prev:
             t += f", con {variacion((mep / prev[0] - 1) * 100)}"
+        datos.setdefault("post", []).append(f"💵 MEP ${ar(mep)}" + (f" ({(mep / prev[0] - 1) * 100:+.2f}%)".replace(".", ",") if prev else ""))
         t += f". El cable terminó en {pesos(round(ccl))}, y el canje quedó en {dec((ccl / mep - 1) * 100, 1)} por ciento."
         bna = get_json("https://dolarapi.com/v1/dolares/oficial")
         if bna and bna.get("venta"):
@@ -320,6 +326,7 @@ def guion():
     if m:
         tono = "muy positiva" if m["var_pct"] > 1.5 else "positiva" if m["var_pct"] > 0.3 else "muy negativa" if m["var_pct"] < -1.5 else "negativa" if m["var_pct"] < -0.3 else "sin grandes cambios"
         t = f"Pasamos a las acciones. Fue una rueda {tono}: el índice MSCI Merval {'subió' if m['var_pct'] >= 0 else 'bajó'} {dec(m['var_pct'])} por ciento, a {n(m['valor'], 'm')} puntos"
+        datos.setdefault("post", []).append(f"📈 Merval {m['var_pct']:+.2f}%".replace(".", ","))
         if r:
             t += f", y el Rofex veinte {'ganó' if r['var_pct'] >= 0 else 'perdió'} {dec(r['var_pct'])} por ciento"
         t += "."
@@ -366,6 +373,7 @@ def guion():
     if len(rp) >= 2:
         u, a = rp[-1]["valor"], rp[-2]["valor"]
         d = u - a
+        datos.setdefault("post", []).append(f"📜 Riesgo país {u:.0f} pb")
         t = f"En renta fija, el riesgo país {'bajó' if d < 0 else 'subió' if d > 0 else 'se mantuvo en'}" + (f" {n(abs(d), 'm')} puntos básicos, a {n(u, 'm')} puntos." if d else f" {n(u, 'm')} puntos.")
     precios = byma_bonos(["GD30D", "GD35D"])
     liq = liquidacion()
@@ -578,7 +586,8 @@ def main():
     eps = json.load(open(ruta_j, encoding="utf-8")) if os.path.exists(ruta_j) else []
     eps = [e for e in eps if e["fecha"] != dia]
     eps.insert(0, {"fecha": dia, "fecha_txt": fecha_txt(dia), "titulo": f"El cierre del {fecha_txt(dia)}",
-                   "archivo": archivo, "duracion": round(duracion(destino), 1), "bytes": os.path.getsize(destino), "guion": texto})
+                   "archivo": archivo, "duracion": round(duracion(destino), 1), "bytes": os.path.getsize(destino), "guion": texto,
+                   "post": f"🎙️ Mercado Contado · El cierre del {DIAS[date.fromisoformat(dia).weekday()]} {dia[8:10]}/{dia[5:7]}\n" + " · ".join(datos.get("post", [])) + f"\nEscuchalo en 3 minutos 👇\n{SITIO}/Podcast/"})
     eps.sort(key=lambda e: e["fecha"], reverse=True)
     for viejo in eps[MAX_EPISODIOS:]:                  # se borran los mp3 viejos para no inflar el repo
         p = os.path.join(RAIZ, viejo["archivo"])
