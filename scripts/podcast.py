@@ -574,7 +574,39 @@ def feed(eps):
 """
 
 
+CAMPOS_FOTO = ("symbol", "denominationCcy", "settlementType", "trade", "closingPrice", "previousClosingPrice",
+               "volume", "volumeAmount", "maturityDate", "tradeHour")
+
+
+def foto_byma():
+    """Cada día hábil guarda la foto del cierre de BYMA (bonos, letras, CEDEARs y volumen de acciones) en data/byma_cierre.json.
+    El Panel la usa cuando BYMA no tiene precios (fines de semana y feriados), hasta el próximo día hábil."""
+    def todas(ep):
+        out = []
+        for pg in range(1, 6):
+            try:
+                j = S.post("https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/" + ep,
+                           json={"excludeZeroPxAndQty": False, "T2": False, "T1": True, "T0": False, "page_number": pg}, timeout=40).json()
+            except Exception as e:
+                print("foto BYMA", ep, e); break
+            if isinstance(j, list): out += j; break
+            out += j.get("data") or []
+            if pg >= ((j.get("content") or {}).get("page_count") or 1): break
+        return [{k: x.get(k) for k in CAMPOS_FOTO} for x in out]
+    bonos, letras, cedears = todas("public-bonds"), todas("lebacs"), todas("cedears")
+    if not any((x.get("volume") or 0) > 0 for x in bonos + cedears):
+        print("BYMA sin operaciones hoy: se mantiene la foto anterior."); return
+    lider = sum(x.get("volumeAmount") or 0 for t0, t1 in ((True, False), (False, True)) for x in byma_lista("leading-equity", t0, t1) if x.get("denominationCcy") == "ARS")
+    foto = {"fecha": HOY.isoformat(), "bonos": bonos, "letras": letras, "cedears": cedears,
+            "acciones": {"lider": lider, "total": vol_acciones()}}
+    os.makedirs(os.path.join(RAIZ, "data"), exist_ok=True)
+    json.dump(foto, open(os.path.join(RAIZ, "data", "byma_cierre.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print("Foto de BYMA guardada:", len(bonos), "bonos,", len(letras), "letras,", len(cedears), "CEDEARs")
+
+
 def main():
+    if "--solo-guion" not in sys.argv:
+        foto_byma()
     texto, datos = guion()
     if texto is None:
         print(f"Hoy ({HOY}) no hubo rueda (último dato de acciones: {datos.get('rueda')}). No se genera episodio.")
