@@ -97,6 +97,10 @@
 .acab-der b{color:var(--acab-txt)}
 @media (max-width:1000px){ .acab{padding:8px 16px 6px} .acab-h .t-m{font-size:22px} .acab-h .t-s{font-size:11px;letter-spacing:.35em} .acab-h .t-k{font-size:14px} .acab-bandera{margin-top:5px}
   .acab-der{position:static;transform:none;align-items:center;text-align:center;margin-top:6px} }
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
+.bx{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--txt);color:var(--bg);font-weight:700;font-size:13px;text-decoration:none}
+.bx.sec{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.bajada a{color:var(--acc)}
 </style>
 </head>
 <body>
@@ -114,6 +118,7 @@
     <h2>Escuchalo en tu app de podcasts</h2>
     <p class="bajada">Copiá esta dirección y agregala en tu app (en Apple Podcasts: Biblioteca → … → Seguir un programa por URL; en Pocket Casts o AntennaPod: agregar por URL).</p>
     <span class="rss">Feed RSS: <code id="feed"></code></span>
+    <p class="bajada" style="margin-top:10px">Y en X, todos los días: <a href="https://x.com/mercadocontado" target="_blank" rel="noopener">@mercadocontado</a></p>
   </section>
 </main>
 <footer>
@@ -129,6 +134,8 @@ fetch("episodios.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():[
   const u=E[0];
   $("#ultimo").innerHTML=`<h2>Último episodio</h2><h3>${u.titulo}</h3><span class="meta">${mmss(u.duracion)} · ${u.fecha.split("-").reverse().join("/")}</span>
     <audio controls preload="metadata" src="${u.archivo}"></audio>
+    <div class="acciones"><a class="bx" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(u.post || ("🎙️ Mercado Contado · "+u.titulo+"\nEscuchalo en 3 minutos 👇\n"+location.origin+"/Podcast/"))}">𝕏 Compartir en X</a>
+      <a class="bx sec" target="_blank" rel="noopener" href="https://x.com/mercadocontado">Seguir a @mercadocontado</a></div>
     <details><summary>Leer el guion</summary><div class="guion">${u.guion.replace(/</g,"&lt;")}</div></details>`;
   $("#lista").innerHTML=E.slice(1).map(e=>`<div class="ep"><div><b>${e.titulo}</b><span class="meta">${mmss(e.duracion)}</span></div><audio controls preload="none" src="${e.archivo}"></audio></div>`).join("")||'<div class="vacio">Acá van a aparecer los episodios anteriores.</div>';
 });
