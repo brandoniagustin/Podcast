@@ -1,4 +1,4 @@
-"""Podcast diario "Mercado Argy": arma el guion con los datos del Panel, lo graba con la voz
+"""Podcast diario "Mercado Contado": arma el guion con los datos del Panel, lo graba con la voz
 argentina de Microsoft (Tomás, es-AR) y le pone campanita de apertura y de cierre.
 
 Publica en el repo:
@@ -28,7 +28,7 @@ MAX_EPISODIOS = 30
 AR = timezone(timedelta(hours=-3))
 HOY = datetime.now(AR).date()
 S = requests.Session()
-S.headers["User-Agent"] = "Mozilla/5.0 (podcast Mercado Argy)"
+S.headers["User-Agent"] = "Mozilla/5.0 (podcast Mercado Contado)"
 
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
@@ -210,7 +210,7 @@ def guion():
         return None, datos
     dia = datos["rueda"] or HOY.isoformat()
 
-    partes.append(f"Buenas tardes. Esto es Mercado Argy, el resumen de mercados de arroba brandoniagustin, con el cierre del {fecha_txt(dia)}.")
+    partes.append(f"Buenas tardes. Esto es Mercado Contado, el resumen de mercados de arroba brandoniagustin, con el cierre del {fecha_txt(dia)}.")
 
     # --- dólar: MEP, CCL y canje con AL30 (cierre del día), y Banco Nación
     serie = repo("dolar-mep-ccl/main/data/series.json") or []
@@ -366,6 +366,45 @@ def campanadas(golpes, total, ruta, k=1.0):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32767).astype(np.int16).tobytes())
 
 
+# ---- cortina de apertura y cierre (estilo noticiero: acorde que crece + golpe)
+def cortina(ruta_ap, ruta_ci):
+    sr = 24000; rng = np.random.default_rng(3)
+    T = lambda d: np.arange(int(sr * d)) / sr
+    hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+    def place(evs, total):
+        y = np.zeros(int(sr * total))
+        for t0, x in evs:
+            i = int(t0 * sr); n = min(len(x), len(y) - i); y[i:i + n] += x[:n]
+        return y
+    def rev(y, mix=.3):
+        o = y.copy()
+        for d in rng.uniform(.03, .3, 24):
+            k = int(d * sr); o[k:] += mix * np.exp(-d * 5) * y[:-k] * rng.choice([-1, 1])
+        return o
+    def lp(x, a):
+        o = np.empty_like(x); s = 0.0
+        for i, v in enumerate(x):
+            s = (1 - a) * v + a * s; o[i] = s
+        return o
+    def pad(notas, d, sube=True):
+        t = T(d); x = 0
+        for m in notas:
+            for det in (-0.12, 0, 0.12):
+                ph = 2 * np.pi * hz(m) * (1 + det / 100) * t
+                x = x + sum(np.sin(k * ph) / k for k in range(1, 7))
+        return x * ((t / d) ** 1.5 if sube else np.exp(-t / 0.9))
+    def golpe(notas, d=2.2):
+        t = T(d)
+        x = sum(np.sin(2 * np.pi * hz(m) * t) * np.exp(-t / 0.7) + 0.4 * np.sin(4 * np.pi * hz(m) * t) * np.exp(-t / 0.3) for m in notas)
+        return x + 2 * np.sin(2 * np.pi * hz(36) * t) * np.exp(-t / 0.5)
+    ap = rev(place([(0, lp(pad([60, 64, 67, 71, 74], 1.6), .6) * 0.25), (1.6, golpe([48, 60, 64, 67, 72]))], 4))
+    ci = rev(place([(0, golpe([53, 60, 65, 69, 72])), (0.6, lp(pad([48, 55, 64, 67, 72], 2.6, False), .7) * 0.25)], 3.6))
+    for y, ruta in ((ap, ruta_ap), (ci, ruta_ci)):
+        y = 0.89 * y / np.max(np.abs(y))
+        with wave.open(ruta, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((y * 32767).astype(np.int16).tobytes())
+
+
 # Cómo tiene que sonar cada sigla (solo para la voz; el guion escrito queda igual)
 PRONUNCIA = {r"\bMEP\b": "mep"}
 
@@ -383,12 +422,10 @@ def duracion(ruta):
 
 def grabar(texto, destino):
     tmp = os.path.join(RAIZ, ".tmp_podcast"); os.makedirs(tmp, exist_ok=True)
-    # repique tipo bolsa: golpes cada 0,16 s (10 al abrir, 14 al cerrar)
-    campanadas([i * 0.16 for i in range(10)], 3.4, f"{tmp}/apertura.wav", k=0.6)
-    campanadas([i * 0.16 for i in range(14)], 4.0, f"{tmp}/cierre.wav", k=0.6)
+    cortina(f"{tmp}/apertura.wav", f"{tmp}/cierre.wav")
     asyncio.run(locutar(texto.replace("\n\n", "\n"), f"{tmp}/voz.mp3"))
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f"{tmp}/apertura.wav", "-i", f"{tmp}/voz.mp3", "-i", f"{tmp}/cierre.wav",
-                    "-filter_complex", "[1:a]aresample=48000,adelay=250,apad=pad_dur=0.7[v];[0:a][v][2:a]concat=n=3:v=0:a=1,loudnorm=I=-16:TP=-1.5:LRA=7[o]",
+                    "-filter_complex", "[0:a]aresample=48000[a];[2:a]aresample=48000[c];[1:a]aresample=48000,adelay=250,apad=pad_dur=0.7[v];[a][v][c]concat=n=3:v=0:a=1,loudnorm=I=-16:TP=-1.5:LRA=7[o]",
                     "-map", "[o]", "-ac", "1", "-ar", "44100", "-b:a", "128k", destino], check=True)
     shutil.rmtree(tmp, ignore_errors=True)
 
@@ -410,11 +447,13 @@ def feed(eps):
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
   <channel>
-    <title>Mercado Argy · el cierre en 3 minutos</title>
+    <title>Mercado Contado</title>
     <link>{SITIO}/Podcast/</link>
     <language>es-ar</language>
     <description>Resumen diario del mercado argentino: dólar, BCRA, acciones, bonos, tasas, ONs y fondos comunes. Por @brandoniagustin. Voz generada por IA. No constituye recomendación de inversión.</description>
     <itunes:author>@brandoniagustin</itunes:author>
+    <itunes:image href="{SITIO}/Podcast/portada.jpg"/>
+    <image><url>{SITIO}/Podcast/portada.jpg</url><title>Mercado Contado</title><link>{SITIO}/Podcast/</link></image>
     <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
     <itunes:explicit>false</itunes:explicit>{items}
   </channel>
