@@ -587,7 +587,7 @@ def main():
     eps = [e for e in eps if e["fecha"] != dia]
     eps.insert(0, {"fecha": dia, "fecha_txt": fecha_txt(dia), "titulo": f"El cierre del {fecha_txt(dia)}",
                    "archivo": archivo, "duracion": round(duracion(destino), 1), "bytes": os.path.getsize(destino), "guion": texto,
-                   "post": f"🎙️ Mercado Contado · El cierre del {DIAS[date.fromisoformat(dia).weekday()]} {dia[8:10]}/{dia[5:7]}\n" + " · ".join(datos.get("post", [])) + f"\nEscuchalo en 3 minutos 👇\n{SITIO}/Podcast/"})
+                   "post": f"🎙️ Mercado Contado · El cierre del {DIAS[date.fromisoformat(dia).weekday()]} {dia[8:10]}/{dia[5:7]}\n" + " · ".join(datos.get("post", [])) + "\nEscuchalo en 3 minutos 👇\nhttps://open.spotify.com/show/0gIS6mEvSaiYb5swORp0cQ"})
     eps.sort(key=lambda e: e["fecha"], reverse=True)
     for viejo in eps[MAX_EPISODIOS:]:                  # se borran los mp3 viejos para no inflar el repo
         p = os.path.join(RAIZ, viejo["archivo"])
