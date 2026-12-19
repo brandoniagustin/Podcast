@@ -242,7 +242,7 @@ def post_x(dia, datos):
     """Texto del post diario para X: un dato por renglón y el link (con tarjeta grande) que abre Spotify."""
     d = date.fromisoformat(dia)
     cab = f"🎙️ Mercado Contado | Cierre del {DIAS[d.weekday()]} {dia[8:10]}/{dia[5:7]}"
-    return cab + "\n\n" + "\n".join(datos.get("post", [])) + "\n\n📊 Todos los datos: https://brandoniagustin.github.io\n▶️ Escuchalo en 3 minutos: https://brandoniagustin.github.io/Podcast/spotify/"
+    return cab + "\n\n" + "\n".join(datos.get("post", [])) + f"\n\n📊 Todos los datos: https://brandoniagustin.github.io\n▶️ Escuchalo en 3 minutos: https://brandoniagustin.github.io/Podcast/spotify/?e={dia}"
 
 
 def fecha_txt(f, con_dia=True):
@@ -633,7 +633,9 @@ def foto_desde_historico(letras, cedears, ruta):
         return {"symbol": base, "denominationCcy": ccy, "settlementType": "2", "trade": c, "closingPrice": c, "previousClosingPrice": p,
                 "volume": v, "volumeAmount": v * c, "maturityDate": venc, "tradeHour": "17:00:00", "_dia": dia}
 
-    ced_a = [f for f in (fila(x["symbol"], "ARS") for x in cedears if x.get("denominationCcy") == "ARS") if f]
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(6) as ex:      # de a 6 consultas a la vez, para no tardar demasiado
+        ced_a = [f for f in ex.map(lambda x: fila(x["symbol"], "ARS"), [x for x in cedears if x.get("denominationCcy") == "ARS"]) if f]
     top = sorted([f for f in ced_a if f["volume"] > 0], key=lambda f: -f["volumeAmount"])[:80]
     otros = {x["symbol"]: x for x in cedears if x.get("denominationCcy") != "ARS"}
     ced_cd = []
@@ -661,12 +663,12 @@ def foto_desde_historico(letras, cedears, ruta):
         if f: (let if s_[0] in "SX" else bon).append(f)
     lider = total = 0.0
     for ep in ("leading-equity", "general-equity"):
-        for x in byma_lista(ep, False, True, excluir=False):
-            if x.get("denominationCcy") != "ARS": continue
-            f = fila(x["symbol"], "ARS")
-            if f:
-                total += f["volumeAmount"]
-                if ep == "leading-equity": lider += f["volumeAmount"]
+        syms = [x["symbol"] for x in byma_lista(ep, False, True, excluir=False) if x.get("denominationCcy") == "ARS"]
+        with ThreadPoolExecutor(6) as ex:
+            for f in ex.map(lambda s_: fila(s_, "ARS"), syms):
+                if f:
+                    total += f["volumeAmount"]
+                    if ep == "leading-equity": lider += f["volumeAmount"]
     todos = bon + let + ced_a + ced_cd
     if not todos: print("No se pudo armar la foto desde el histórico."); return
     dia = max(f["_dia"] for f in todos)
