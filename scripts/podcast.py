@@ -81,6 +81,26 @@ def cierre_guardado():
         return {}
 
 
+def cauciones(dia):
+    """Caución más corta operada en pesos y en dólares (BYMA). Si hoy no hubo rueda, usa la foto del último cierre.
+    Devuelve {"ARS": (días, tasa), "USD": (días, tasa)}."""
+    from datetime import date as _d
+    L = [x for x in byma_lista("cauciones", True, False, False)
+         if (x.get("volumeAmount") or 0) > 0 and (x.get("daysToMaturity") or 0) > 0]
+    base = dia
+    if not L:
+        F = cierre_guardado()
+        L, base = F.get("cauciones") or [], F.get("fecha") or dia
+    out = {}
+    for mon in ("ARS", "USD"):
+        c = [x for x in L if x.get("denominationCcy") == mon and (x.get("closingPrice") or x.get("vwap") or 0) > 0 and x.get("maturityDate")]
+        if not c: continue
+        x = min(c, key=lambda x: x["maturityDate"])
+        dd = (_d.fromisoformat(x["maturityDate"][:10]) - _d.fromisoformat(base[:10])).days
+        if dd > 0: out[mon] = (dd, x.get("closingPrice") or x.get("vwap"))
+    return out
+
+
 def byma_bonos(simbolos):
     url = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/public-bonds"
     out = {}
@@ -435,11 +455,21 @@ def guion():
         partes.append(t.strip())
 
     # --- tasas
-    tamar, badlar, pf = bcra(44), bcra(7), bcra(1190)
-    if tamar and badlar:
-        t = f"En tasas, la TAMAR de bancos privados se ubicó en {dec(tamar[-1][1])} por ciento nominal anual y la BADLAR, en {dec(badlar[-1][1])}"
+    tamar, pf = bcra(44), bcra(1190)
+    cau = cauciones(dia)
+    t = ""
+    if "ARS" in cau:
+        dd, v = cau["ARS"]
+        t = f"En tasas, la caución en pesos a {n(dd, 'm')} {'día' if dd == 1 else 'días'} cerró en {dec(v)} por ciento nominal anual"
+        if "USD" in cau:
+            dd2, v2 = cau["USD"]
+            t += f" y la de dólares, en {dec(v2)} por ciento" + ("" if dd2 == dd else f" a {n(dd2, 'm')} {'día' if dd2 == 1 else 'días'}")
+        t += "."
+    if tamar:
+        t += (" La" if t else "En tasas, la") + f" TAMAR de bancos privados se ubicó en {dec(tamar[-1][1])} por ciento"
         t += f", mientras que el plazo fijo para personas paga {dec(pf[-1][1])} por ciento." if pf else "."
-        partes.append(t)
+    if t:
+        partes.append(t.strip())
 
     # --- ONs
     A = repo("Licitaciones/main/data/a3.json") or {}
@@ -669,8 +699,11 @@ def foto_byma():
             print("BYMA sin operaciones hoy: se mantiene la foto anterior."); return
         foto_desde_historico(letras, cedears, ruta); return
     lider = sum(x.get("volumeAmount") or 0 for t0, t1 in ((True, False), (False, True)) for x in byma_lista("leading-equity", t0, t1) if x.get("denominationCcy") == "ARS")
+    cau = [{k: x.get(k) for k in ("symbol", "denominationCcy", "daysToMaturity", "maturityDate", "closingPrice", "vwap", "previousClosingPrice", "volumeAmount")}
+           for x in byma_lista("cauciones", True, False, False)
+           if x.get("denominationCcy") in ("ARS", "USD") and (x.get("volumeAmount") or 0) > 0]
     foto = {"fecha": HOY.isoformat(), "bonos": bonos, "letras": letras, "cedears": cedears,
-            "acciones": {"lider": lider, "total": vol_acciones()}}
+            "acciones": {"lider": lider, "total": vol_acciones()}, "cauciones": cau}
     os.makedirs(os.path.join(RAIZ, "data"), exist_ok=True)
     json.dump(foto, open(os.path.join(RAIZ, "data", "byma_cierre.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("Foto de BYMA guardada:", len(bonos), "bonos,", len(letras), "letras,", len(cedears), "CEDEARs")
