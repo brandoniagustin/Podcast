@@ -406,7 +406,7 @@ def cortina(ruta_ap, ruta_ci):
 
 
 # Cómo tiene que sonar cada sigla (solo para la voz; el guion escrito queda igual)
-PRONUNCIA = {r"\bMEP\b": "mep"}
+PRONUNCIA = {r"\bMEP\b": "mep", r"\bEdenor\b": "Edenór"}
 
 
 async def locutar(texto, ruta):
