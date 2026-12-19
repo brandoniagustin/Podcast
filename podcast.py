@@ -1,0 +1,457 @@
+"""Podcast diario "Mercado Argy": arma el guion con los datos del Panel, lo graba con la voz
+argentina de Microsoft (Tomás, es-AR) y le pone campanita de apertura y de cierre.
+
+Publica en el repo:
+  episodios/AAAA-MM-DD.mp3   cada episodio (se guardan los últimos MAX_EPISODIOS)
+  ultimo.mp3                 copia del episodio más reciente (lo usa el Panel)
+  episodios.json             lista con fecha, título, duración y guion
+  feed.xml                   feed RSS para suscribirse desde apps de podcast
+
+Uso:  python scripts/podcast.py            (solo si hubo rueda hoy)
+      python scripts/podcast.py --forzar   (genera igual, con los últimos datos)
+      python scripts/podcast.py --solo-guion   (imprime el guion y no graba)
+"""
+import asyncio, json, os, re, shutil, subprocess, sys, wave
+from datetime import date, datetime, timedelta, timezone
+from email.utils import format_datetime
+
+import numpy as np
+import requests
+from num2words import num2words
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RAW = "https://raw.githubusercontent.com/brandoniagustin"
+SITIO = "https://brandoniagustin.github.io"
+VOZ = os.environ.get("PODCAST_VOZ", "es-AR-TomasNeural")
+VELOCIDAD = os.environ.get("PODCAST_VELOCIDAD", "+4%")
+MAX_EPISODIOS = 30
+AR = timezone(timedelta(hours=-3))
+HOY = datetime.now(AR).date()
+S = requests.Session()
+S.headers["User-Agent"] = "Mozilla/5.0 (podcast Mercado Argy)"
+
+DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+EMPRESAS = {
+    "GGAL": "Grupo Galicia", "YPFD": "YPF", "PAMP": "Pampa Energía", "BMA": "Banco Macro", "BBAR": "BBVA", "TXAR": "Ternium",
+    "ALUA": "Aluar", "CEPU": "Central Puerto", "TGSU2": "Transportadora de Gas del Sur", "TGNO4": "Transportadora de Gas del Norte",
+    "TECO2": "Telecom", "EDN": "Edenor", "METR": "Metrogas", "LOMA": "Loma Negra", "CRES": "Cresud", "SUPV": "Supervielle",
+    "BYMA": "BYMA", "COME": "Sociedad Comercial del Plata", "VALO": "Grupo Financiero Valores", "TRAN": "Transener",
+    "ECOG": "Ecogas", "IRSA": "IRSA", "MIRG": "Mirgor", "HARG": "Holcim", "CVH": "Cablevisión", "BHIP": "Banco Hipotecario",
+}
+
+
+# ------------------------------------------------------------ lectura de datos
+def get_json(url, **kw):
+    for verificar in (True, False):          # la API del BCRA a veces falla con la cadena de certificados
+        try:
+            r = S.get(url, timeout=40, verify=verificar, **kw)
+            if r.ok:
+                return r.json()
+        except requests.exceptions.SSLError:
+            continue
+        except Exception as e:
+            print("No se pudo leer", url, e)
+            return None
+    return None
+
+
+def repo(ruta):
+    """Archivo de uno de los repos del sitio (rama main)."""
+    return get_json(f"{RAW}/{ruta}")
+
+
+def bcra(id_, dias=40):
+    desde = (HOY - timedelta(days=dias)).isoformat()
+    j = get_json(f"https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/{id_}?desde={desde}&hasta={HOY}&limit=3000")
+    det = ((j or {}).get("results") or [{}])[0].get("detalle") or []
+    return sorted([(x["fecha"][:10], float(x["valor"])) for x in det if x.get("valor") is not None])
+
+
+def byma_bonos(simbolos):
+    url = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/public-bonds"
+    out = {}
+    for pg in range(1, 5):
+        try:
+            j = S.post(url, json={"excludeZeroPxAndQty": False, "T2": False, "T1": True, "T0": False, "page_number": pg}, timeout=40).json()
+        except Exception as e:
+            print("BYMA:", e)
+            break
+        for x in j.get("data") or []:
+            if x.get("symbol") in simbolos:
+                out[x["symbol"]] = x.get("trade") or x.get("closingPrice") or x.get("previousClosingPrice")
+        if all(s in out for s in simbolos) or pg >= (j.get("content") or {}).get("page_count", 1):
+            break
+    return out
+
+
+# ------------------------------------------------------------ TIR de los Globales (condiciones del canje 2020)
+BONOS = {
+    "30": dict(venc="2030-07-09", am=[("2024-07-09", "2024-07-09", 4), ("2025-01-09", "2030-07-09", 8)],
+               cup=[(None, 0.125), ("2021-07-09", 0.5), ("2023-07-09", 0.75), ("2027-07-09", 1.75)]),
+    "35": dict(venc="2035-07-09", am=[("2031-01-09", "2035-07-09", 10)],
+               cup=[(None, 0.125), ("2021-07-09", 1.125), ("2022-07-09", 1.5), ("2023-07-09", 3.625), ("2024-07-09", 4.125), ("2027-07-09", 4.75), ("2028-07-09", 5)]),
+}
+
+
+def _fechas_pago(desde, hasta):
+    y, m, out = int(desde[:4]), int(desde[5:7]), []
+    while True:
+        f = f"{y}-{'01' if m == 1 else '07'}-09"
+        if f > hasta:
+            return out
+        out.append(f)
+        y, m = (y, 7) if m == 1 else (y + 1, 1)
+
+
+def tir_bono(k, precio, liq):
+    b = BONOS[k]
+    tasa = lambda f: [r for d, r in b["cup"] if d is None or f > d][-1]
+    am = {}
+    for d, h, v in b["am"]:
+        for f in _fechas_pago(d, h):
+            am[f] = am.get(f, 0) + v
+    res, prev, cf = 100.0, "2020-07-09", []
+    for f in _fechas_pago("2021-01-09", b["venc"]):
+        c, a = tasa(f) / 100 * res / 2, am.get(f, 0)
+        if f > liq:
+            cf.append((f, c + a))
+        else:
+            prev = f
+        res -= a
+    resid = 100 - sum(v for f, v in am.items() if f <= liq)
+    y1, m1, d1 = map(int, prev.split("-")); y2, m2, d2 = map(int, liq.split("-"))
+    corrido = tasa(cf[0][0]) / 100 * resid * ((y2 - y1) * 360 + (m2 - m1) * 30 + min(d2, 30) - min(d1, 30)) / 360
+    t = lambda f: (date.fromisoformat(f) - date.fromisoformat(liq)).days / 365
+    pv = lambda r: sum(v / (1 + r) ** t(f) for f, v in cf)
+    lo, hi = -0.5, 3.0
+    for _ in range(120):
+        m = (lo + hi) / 2
+        lo, hi = (m, hi) if pv(m) > precio + corrido else (lo, m)
+    return (lo + hi) / 2 * 100
+
+
+# ------------------------------------------------------------ números en palabras
+def n(v, genero=None):
+    """Número en palabras. genero="m" o "f" cuando va antes de un sustantivo: un/una, veintiún/veintiuna."""
+    t = num2words(int(round(v)), lang="es")
+    t = t.replace("veintiuno mil", "veintiún mil").replace("uno mil", "un mil")      # cincuenta y un mil
+    t = t.replace("veintiuno millones", "veintiún millones").replace("uno millones", "un millones")
+    if genero == "m":
+        t = t[:-len("veintiuno")] + "veintiún" if t.endswith("veintiuno") else (t[:-3] + "un" if t.endswith("uno") else t)
+    elif genero == "f":
+        t = t[:-3] + "una" if t.endswith("uno") else t
+    return t
+
+
+def dec(v, d=2):
+    """2,54 -> 'dos coma cincuenta y cuatro' (sin ceros de más)."""
+    s = f"{abs(v):.{d}f}"
+    ent, fr = s.split(".")
+    fr = fr.rstrip("0")
+    txt = n(int(ent))
+    if fr:
+        txt += " coma " + (" ".join("cero" for _ in range(len(fr) - len(fr.lstrip("0")))) + " " if fr.startswith("0") else "") + n(int(fr))
+    return txt
+
+
+def pesos(v):
+    ent = int(v); cent = int(round((v - ent) * 100))
+    if cent == 100:
+        ent, cent = ent + 1, 0
+    return f"{n(ent, 'm')} pesos" + (f" con {n(cent, 'm')} centavos" if cent else "")
+
+
+def millones(v_m):
+    """v en millones -> 'quinientos setenta y ocho millones' / 'diecisiete mil dos millones'."""
+    return f"{n(v_m, 'm')} millones"
+
+
+def variacion(v, d=2):
+    if v is None:
+        return ""
+    if abs(v) < 0.005:
+        return "sin cambios"
+    return f"{'una suba' if v > 0 else 'una baja'} de {dec(v, d)} por ciento"
+
+
+def fecha_txt(f, con_dia=True):
+    d = date.fromisoformat(f)
+    return (f"{DIAS[d.weekday()]} " if con_dia else "") + f"{n(d.day)} de {MESES[d.month - 1]}"
+
+
+def cuando(f):
+    """'hoy', 'ayer' o el día de la semana para fechas recientes."""
+    d = date.fromisoformat(f)
+    if d == HOY:
+        return "hoy"
+    if (HOY - d).days == 1:
+        return "ayer"
+    if (HOY - d).days < 7:
+        return f"el {DIAS[d.weekday()]}"
+    return f"el {fecha_txt(f, False)}"
+
+
+def liquidacion():
+    d = HOY + timedelta(days=1)
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    return d.isoformat()
+
+
+# ------------------------------------------------------------ guion
+def guion():
+    partes, datos = [], {}
+
+    # --- acciones (define si hubo rueda hoy)
+    L = repo("Merval-Rofex20/main/indices/data/latest.json") or {}
+    datos["rueda"] = L.get("fecha")
+    if datos["rueda"] != HOY.isoformat() and "--forzar" not in sys.argv:
+        return None, datos
+    dia = datos["rueda"] or HOY.isoformat()
+
+    partes.append(f"Buenas tardes. Esto es Mercado Argy, el resumen de mercados de arroba brandoniagustin, con el cierre del {fecha_txt(dia)}.")
+
+    # --- dólar: MEP, CCL y canje con AL30 (cierre del día), y Banco Nación
+    serie = repo("dolar-mep-ccl/main/data/series.json") or []
+    calc = lambda r: (r["al30"] / r["al30d"], r["al30"] / r["al30c"]) if r and r.get("al30") and r.get("al30d") and r.get("al30c") else None
+    if len(serie) >= 2 and calc(serie[-1]):
+        (mep, ccl), prev = calc(serie[-1]), calc(serie[-2])
+        t = f"Arrancamos por el dólar. El MEP cerró en {pesos(mep)}"
+        if prev:
+            t += f", con {variacion((mep / prev[0] - 1) * 100)}"
+        t += f". El cable terminó en {pesos(round(ccl))}, y el canje quedó en {dec((ccl / mep - 1) * 100, 1)} por ciento."
+        bna = get_json("https://dolarapi.com/v1/dolares/oficial")
+        if bna and bna.get("venta"):
+            t += f" En el Banco Nación, el oficial se vende a {pesos(bna['venta'])}."
+        partes.append(t)
+
+    # --- mayorista y volumen
+    a3500 = repo("Spot-Futuros/main/data/a3500_diario.json") or []
+    vol = repo("Spot-Futuros/main/data/volumen_a3.json") or []
+    if len(a3500) >= 2:
+        a, b = a3500[-1]["a3500"], a3500[-2]["a3500"]
+        t = f"En el mercado mayorista, el tipo de cambio de referencia cerró en {pesos(a)}, con {variacion((a / b - 1) * 100)}."
+        if vol and vol[-1].get("fecha") == dia:
+            tot = (vol[-1].get("transferencia") or 0) + (vol[-1].get("mep") or 0)
+            t += f" En el spot se operaron {millones(tot / 1e6)} de dólares."
+        partes.append(t)
+
+    # --- BCRA: compras (oficial + preliminar) y reservas
+    B = repo("Spot-Futuros/main/data/bcra.json") or {}
+    P = B.get("preliminar") or {}
+    unir = lambda of, pr: of + [[f, v] for f, v, *_ in (pr or []) if not of or f > of[-1][0]]
+    C, R = unir(B.get("compras") or [], P.get("compras")), unir(B.get("reservas") or [], P.get("reservas"))
+    if C:
+        f, v = C[-1]
+        mes, anio = sum(x[1] for x in C if x[0][:7] == f[:7]), sum(x[1] for x in C if x[0][:4] == f[:4])
+        if v > 0:
+            t = f"El Banco Central compró {millones(v)} de dólares {cuando(f)}"
+        elif v < 0:
+            t = f"El Banco Central vendió {millones(-v)} de dólares {cuando(f)}"
+        else:
+            t = f"El Banco Central no intervino en el mercado {cuando(f)}"
+        t += f". En {MESES[int(f[5:7]) - 1]} acumula compras por {millones(mes)} y en el año, por {millones(anio)}."
+        if R:
+            t += f" Las reservas brutas quedaron en {millones(R[-1][1])} de dólares."
+        partes.append(t)
+
+    # --- acciones
+    m = next((x for x in L.get("indices", []) if x.get("clave") == "merval"), None)
+    r = next((x for x in L.get("indices", []) if x.get("clave") == "rofex20"), None)
+    if m:
+        tono = "muy positiva" if m["var_pct"] > 1.5 else "positiva" if m["var_pct"] > 0.3 else "muy negativa" if m["var_pct"] < -1.5 else "negativa" if m["var_pct"] < -0.3 else "sin grandes cambios"
+        t = f"Pasamos a las acciones. Fue una rueda {tono}: el índice MSCI Merval {'subió' if m['var_pct'] >= 0 else 'bajó'} {dec(m['var_pct'])} por ciento, a {n(m['valor'], 'm')} puntos"
+        if r:
+            t += f", y el Rofex veinte {'ganó' if r['var_pct'] >= 0 else 'perdió'} {dec(r['var_pct'])} por ciento"
+        t += "."
+        comp = {}
+        for ix in L.get("indices", []):
+            for c in ix.get("componentes") or []:
+                if c.get("var_pct") is not None and c.get("ultimo"):
+                    comp[c["ticker"]] = c["var_pct"]
+        orden = sorted(comp.items(), key=lambda kv: -kv[1])
+        suben, bajan = [x for x in orden if x[1] > 0][:3], [x for x in orden if x[1] < 0][::-1][:3]
+        nom = lambda k: EMPRESAS.get(k, k)
+        if suben:
+            t += " Las que más subieron fueron " + ", ".join(f"{nom(k)}, con {dec(v, 1)} por ciento" for k, v in suben[:-1])
+            t += (" y " if len(suben) > 1 else "") + f"{nom(suben[-1][0])}, con {dec(suben[-1][1], 1)} por ciento."
+        if bajan:
+            if len(bajan) == 1:
+                t += f" Del otro lado, solo {nom(bajan[0][0])} terminó en baja, con {dec(-bajan[0][1], 1)} por ciento."
+            else:
+                t += " Del otro lado, las que más cayeron fueron " + " y ".join(nom(k) for k, _ in bajan) + "."
+        elif suben:
+            t += " Todas las acciones del panel terminaron en alza."
+        partes.append(t)
+
+    # --- renta fija: riesgo país y Globales
+    rp = get_json("https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais") or []
+    t = ""
+    if len(rp) >= 2:
+        u, a = rp[-1]["valor"], rp[-2]["valor"]
+        d = u - a
+        t = f"En renta fija, el riesgo país {'bajó' if d < 0 else 'subió' if d > 0 else 'se mantuvo en'}" + (f" {n(abs(d), 'm')} puntos básicos, a {n(u, 'm')} puntos." if d else f" {n(u, 'm')} puntos.")
+    precios = byma_bonos(["GD30D", "GD35D"])
+    liq = liquidacion()
+    tirs = [(k, tir_bono(k, precios[s], liq)) for s, k in (("GD30D", "30"), ("GD35D", "35")) if precios.get(s)]
+    if len(tirs) == 2:
+        t += f" El Global dos mil treinta rinde {dec(tirs[0][1])} por ciento y el dos mil treinta y cinco, {dec(tirs[1][1])}."
+    if t:
+        partes.append(t.strip())
+
+    # --- tasas
+    tamar, badlar, pf = bcra(44), bcra(7), bcra(1190)
+    if tamar and badlar:
+        t = f"En tasas, la TAMAR de bancos privados se ubicó en {dec(tamar[-1][1])} por ciento nominal anual y la BADLAR, en {dec(badlar[-1][1])}"
+        t += f", mientras que el plazo fijo para personas paga {dec(pf[-1][1])} por ciento." if pf else "."
+        partes.append(t)
+
+    # --- ONs
+    A = repo("Licitaciones/main/data/a3.json") or {}
+    lic = A.get("licitaciones") or []
+    vistos, fin = set(), []
+    for x in lic:
+        k = (x.get("emisor"), (x.get("fin") or "")[:10], x.get("adjudicado"))
+        if x.get("estado") == "finalizada" and x.get("adjudicado") and k not in vistos:
+            vistos.add(k); fin.append(x)
+    mes = [x for x in fin if (x.get("fin") or x.get("inicio") or "")[:7] == dia[:7]]
+    if mes:
+        usd = sum(x["adjudicado"] for x in mes if "USD" in (x.get("moneda") or ""))
+        t = f"En obligaciones negociables, en {MESES[int(dia[5:7]) - 1]} ya se colocaron {n(len(mes), 'f')} emisiones"
+        t += f", por {millones(usd / 1e6)} de dólares." if usd else "."
+        hoy_ons = {x.get("emisor") for x in lic if x.get("estado") == "en_curso"}
+        if hoy_ons:
+            t += f" Hoy {'licitó una emisión' if len(hoy_ons) == 1 else 'licitaron ' + n(len(hoy_ons), 'f') + ' emisiones'}."
+        partes.append(t)
+
+    # --- FCI
+    H = repo("FCI/main/data/historia.json") or {}
+    pts = H.get("puntos") or []
+    if pts:
+        p = pts[-1]
+        t = f"Y en fondos comunes de inversión, el patrimonio de la industria es de {dec(p['total'] / 1e12)} billones de pesos"
+        if p.get("flujo"):
+            fl = p["flujo"] / 1e9
+            t += f", con {'suscripciones' if fl > 0 else 'rescates'} netos por {n(abs(fl), 'm')} mil millones" if abs(fl) >= 1 else ""
+        partes.append(t + ".")
+
+    partes.append("Eso es todo por hoy. Todos los datos, en brandoniagustin punto github punto io. "
+                  "La información es de carácter informativo y no constituye una recomendación de inversión. "
+                  + ("Que tengas un muy buen fin de semana." if date.fromisoformat(dia).weekday() == 4 else "Nos escuchamos mañana."))
+    return "\n\n".join(partes), datos
+
+
+# ------------------------------------------------------------ audio
+SR = 48000
+
+
+def campanita(f0=1568.0, dur=3.2, amp=0.5, k=1.0):
+    t = np.arange(int(SR * dur)) / SR
+    parc = [(1.0, 1.0, 1.4 * k), (2.0, 0.18, 0.6 * k), (2.76, 0.22, 0.45 * k), (5.40, 0.07, 0.18 * k), (8.93, 0.03, 0.08 * k)]
+    x = sum(a * np.exp(-t / d) * np.sin(2 * np.pi * f0 * r * t) for r, a, d in parc)
+    x *= np.minimum(1, t / 0.004) * (1 + 0.03 * np.sin(2 * np.pi * 5.5 * t))
+    return amp * x / np.max(np.abs(x))
+
+
+def campanadas(golpes, total, ruta, k=1.0):
+    y = np.zeros(int(SR * total))
+    for t0 in golpes:
+        c = campanita(k=k); i = int(t0 * SR); k = min(len(c), len(y) - i); y[i:i + k] += c[:k]
+    eco = np.zeros_like(y)
+    for d, g in [(0.031, .25), (0.047, .2), (0.071, .15), (0.113, .1)]:
+        k = int(d * SR); eco[k:] += g * y[:-k]
+    y = 0.9 * (y + eco) / np.max(np.abs(y + eco))
+    with wave.open(ruta, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y * 32767).astype(np.int16).tobytes())
+
+
+# Cómo tiene que sonar cada sigla (solo para la voz; el guion escrito queda igual)
+PRONUNCIA = {r"\bMEP\b": "mep"}
+
+
+async def locutar(texto, ruta):
+    import edge_tts
+    for a, b in PRONUNCIA.items(): texto = re.sub(a, b, texto)
+    await edge_tts.Communicate(texto, VOZ, rate=VELOCIDAD).save(ruta)
+
+
+def duracion(ruta):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", ruta], capture_output=True, text=True).stdout
+    return float(out.strip() or 0)
+
+
+def grabar(texto, destino):
+    tmp = os.path.join(RAIZ, ".tmp_podcast"); os.makedirs(tmp, exist_ok=True)
+    # repique tipo bolsa: golpes cada 0,16 s (10 al abrir, 14 al cerrar)
+    campanadas([i * 0.16 for i in range(10)], 3.4, f"{tmp}/apertura.wav", k=0.6)
+    campanadas([i * 0.16 for i in range(14)], 4.0, f"{tmp}/cierre.wav", k=0.6)
+    asyncio.run(locutar(texto.replace("\n\n", "\n"), f"{tmp}/voz.mp3"))
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", f"{tmp}/apertura.wav", "-i", f"{tmp}/voz.mp3", "-i", f"{tmp}/cierre.wav",
+                    "-filter_complex", "[1:a]aresample=48000,adelay=250,apad=pad_dur=0.7[v];[0:a][v][2:a]concat=n=3:v=0:a=1,loudnorm=I=-16:TP=-1.5:LRA=7[o]",
+                    "-map", "[o]", "-ac", "1", "-ar", "44100", "-b:a", "128k", destino], check=True)
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+# ------------------------------------------------------------ publicación
+def feed(eps):
+    items = ""
+    for e in eps:
+        f = datetime.fromisoformat(e["fecha"] + "T19:30:00-03:00")
+        items += f"""
+    <item>
+      <title>{e['titulo']}</title>
+      <description>Resumen de mercados del {e['fecha_txt']}: dólar, BCRA, acciones, bonos, tasas, ONs y FCI.</description>
+      <enclosure url="{SITIO}/Podcast/{e['archivo']}" length="{e['bytes']}" type="audio/mpeg"/>
+      <guid isPermaLink="false">mercado-argy-{e['fecha']}</guid>
+      <pubDate>{format_datetime(f)}</pubDate>
+      <itunes:duration>{int(e['duracion'])}</itunes:duration>
+    </item>"""
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Mercado Argy · el cierre en 3 minutos</title>
+    <link>{SITIO}/Podcast/</link>
+    <language>es-ar</language>
+    <description>Resumen diario del mercado argentino: dólar, BCRA, acciones, bonos, tasas, ONs y fondos comunes. Por @brandoniagustin. Voz generada por IA. No constituye recomendación de inversión.</description>
+    <itunes:author>@brandoniagustin</itunes:author>
+    <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
+    <itunes:explicit>false</itunes:explicit>{items}
+  </channel>
+</rss>
+"""
+
+
+def main():
+    texto, datos = guion()
+    if texto is None:
+        print(f"Hoy ({HOY}) no hubo rueda (último dato de acciones: {datos.get('rueda')}). No se genera episodio.")
+        return
+    print(texto)
+    if "--solo-guion" in sys.argv:
+        return
+    dia = datos.get("rueda") or HOY.isoformat()
+    os.makedirs(os.path.join(RAIZ, "episodios"), exist_ok=True)
+    archivo = f"episodios/{dia}.mp3"
+    destino = os.path.join(RAIZ, archivo)
+    grabar(texto, destino)
+    shutil.copyfile(destino, os.path.join(RAIZ, "ultimo.mp3"))
+
+    ruta_j = os.path.join(RAIZ, "episodios.json")
+    eps = json.load(open(ruta_j, encoding="utf-8")) if os.path.exists(ruta_j) else []
+    eps = [e for e in eps if e["fecha"] != dia]
+    eps.insert(0, {"fecha": dia, "fecha_txt": fecha_txt(dia), "titulo": f"El cierre del {fecha_txt(dia)}",
+                   "archivo": archivo, "duracion": round(duracion(destino), 1), "bytes": os.path.getsize(destino), "guion": texto})
+    eps.sort(key=lambda e: e["fecha"], reverse=True)
+    for viejo in eps[MAX_EPISODIOS:]:                  # se borran los mp3 viejos para no inflar el repo
+        p = os.path.join(RAIZ, viejo["archivo"])
+        if os.path.exists(p):
+            os.remove(p)
+    eps = eps[:MAX_EPISODIOS]
+    json.dump(eps, open(ruta_j, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    open(os.path.join(RAIZ, "feed.xml"), "w", encoding="utf-8").write(feed(eps))
+    print(f"Episodio {dia} listo: {eps[0]['duracion']} s")
+
+
+if __name__ == "__main__":
+    main()

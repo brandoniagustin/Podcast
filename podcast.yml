@@ -1,0 +1,42 @@
+name: Podcast diario
+
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"     # 19:30 de Argentina, de lunes a viernes, después del cierre de los otros bots
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Generar aunque hoy no haya habido rueda (usa los últimos datos)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: podcast
+  cancel-in-progress: false
+
+jobs:
+  podcast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          pip install -q edge-tts num2words numpy requests
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Armar y grabar el episodio
+        run: python scripts/podcast.py ${{ inputs.forzar && '--forzar' || '' }}
+      - name: Publicar
+        run: |
+          git config user.name "podcast-bot"
+          git config user.email "podcast-bot@users.noreply.github.com"
+          git add -A episodios ultimo.mp3 episodios.json feed.xml 2>/dev/null || true
+          if git diff --cached --quiet; then echo "Sin episodio nuevo"; exit 0; fi
+          git commit -m "Episodio $(TZ=America/Argentina/Buenos_Aires date +%F)"
+          git push
