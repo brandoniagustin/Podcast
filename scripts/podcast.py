@@ -38,6 +38,10 @@ EMPRESAS = {
     "TECO2": "Telecom", "EDN": "Edenor", "METR": "Metrogas", "LOMA": "Loma Negra", "CRES": "Cresud", "SUPV": "Supervielle",
     "BYMA": "BYMA", "COME": "Sociedad Comercial del Plata", "VALO": "Grupo Financiero Valores", "TRAN": "Transener",
     "ECOG": "Ecogas", "IRSA": "IRSA", "MIRG": "Mirgor", "HARG": "Holcim", "CVH": "Cablevisión", "BHIP": "Banco Hipotecario",
+    "MOLA": "Molinos Agro", "MOLI": "Molinos Río de la Plata", "A3": "A3 Mercados", "CGPA2": "Camuzzi Gas Pampeana", "AGRO": "Agrometal",
+    "BPAT": "Banco Patagonia", "CAPX": "Capex", "CELU": "Celulosa Argentina", "DGCU2": "Distribuidora de Gas Cuyana", "GCLA": "Grupo Clarín",
+    "LEDE": "Ledesma", "MORI": "Morixe", "PATA": "Importadora y Exportadora de la Patagonia", "RICH": "Laboratorios Richmond",
+    "SEMI": "Molinos Juan Semino", "VIST": "Vista Energy", "YPFD": "YPF", "GBAN": "Gas Natural Ban", "INVJ": "Inversora Juramento",
 }
 
 
@@ -375,6 +379,29 @@ def guion():
             t += f" En acciones se operaron {millones(round(va / 1e8) * 100)} de pesos."
         partes.append(t)
 
+    # --- hechos relevantes del día (dividendos, balances y recompras), los mismos que muestra la tira del Panel
+    N = repo("Merval-Rofex20/main/indices/data/noticias.json") or {}
+    def tipo_hr(h):
+        ti = h.get("titulo") or ""
+        if re.search(r"dividend", ti, re.I): return "div"
+        if not re.search(r"balances mensuales", ti, re.I) and re.search(r"estados? (contables|financieros)|\bbalance|reseña informativa|resultados? (trimestral|del (primer|segundo|tercer|cuarto)|correspondientes|al \d|del ejercicio|del per[ií]odo)|informa(ción)? (de )?resultados|memoria anual", ti, re.I): return "bal"
+        return "rec" if h.get("recompra") else None
+    grupos = {"div": [], "bal": [], "rec": []}
+    for h in N.get("hechos") or []:
+        k = tipo_hr(h)
+        if k and (h.get("fecha") or "")[:10] == dia:
+            nombre = EMPRESAS.get(h.get("ticker"), " ".join(h.get("ticker") or ""))
+            if nombre not in grupos[k]: grupos[k].append(nombre)
+    frases = []
+    if grupos["div"]:
+        frases.append(f"{lista_txt(grupos['div'])} {'informó sobre el pago' if len(grupos['div']) == 1 else 'informaron sobre pagos'} de dividendos")
+    if grupos["bal"]:
+        frases.append(f"{lista_txt(grupos['bal'])} {'presentó' if len(grupos['bal']) == 1 else 'presentaron'} sus balances")
+    if grupos["rec"]:
+        frases.append(f"{lista_txt(grupos['rec'])} {'informó' if len(grupos['rec']) == 1 else 'informaron'} recompras de acciones propias")
+    if frases:
+        partes.append("En hechos relevantes, " + "; ".join(frases) + ".")
+
     # --- CEDEARs: volumen y los dos que más suben y más bajan (entre los que operaron más de 10 millones)
     cd = [x for x in byma_lista("cedears") if x.get("denominationCcy") == "ARS" and (x.get("volume") or 0) > 0]
     if not cd:                           # fin de semana o feriado: último cierre guardado
@@ -428,6 +455,31 @@ def guion():
         t = f"En obligaciones negociables, en {MESES[int(dia[5:7]) - 1]} ya se colocaron {n(len(mes), 'f')} emisiones"
         t += f", por {millones(usd / 1e6)} de dólares." if usd else "."
         partes.append(t)
+    # resultados: lo que se colocó hoy (y el día hábil anterior, que A3 suele publicar al día siguiente)
+    d0 = date.fromisoformat(dia); d1 = d0 - timedelta(days=1)
+    while d1.weekday() >= 5: d1 -= timedelta(days=1)
+    def monto_on(v, mon):
+        m = v / 1e6
+        cifra = f"{dec(m, 1)} millones" if m < 100 else millones(round(m))
+        return f"{cifra} de {'dólares' if 'USD' in (mon or '') or 'USB' in (mon or '') else 'pesos'}"
+    def corte_on(c):
+        if not isinstance(c, dict) or c.get("valor") is None: return ""
+        v = c["valor"]
+        if c.get("tipo") == "Tasa": return f" a una tasa de {dec(v)} por ciento"
+        if c.get("tipo") == "Margen": return f" con un margen de {dec(v)} por ciento"
+        if c.get("tipo") == "Precio": return f" a un precio de {dec(v * 100 if v < 10 else v)}"
+        return ""
+    for dd in (d1, d0):
+        res = [x for x in fin if (x.get("fin") or "")[:10] == dd.isoformat()]
+        if not res: continue
+        por = {}
+        for x in res: por.setdefault(nom_emisor(x.get("emisor")), []).append(x)
+        frases = [f"{em} colocó " + " y ".join(monto_on(x["adjudicado"], x.get("moneda")) + corte_on(x.get("corte")) for x in xs[:3])
+                  for em, xs in list(por.items())[:5]]
+        cuando_on = "Hoy" if dd == d0 else f"El {DIAS[dd.weekday()]}"
+        t = f"{cuando_on}, " + "; ".join(frases) + "."
+        if partes and partes[-1].startswith("En obligaciones negociables"): partes[-1] += " " + t
+        else: partes.append("En obligaciones negociables. " + t)
     hoy_ons = list(dict.fromkeys(nom_emisor(x.get("emisor")) for x in lic if x.get("estado") == "en_curso" and x.get("emisor")))
     if hoy_ons:
         nombres = hoy_ons[:4] + ([f"{n(len(hoy_ons) - 4, 'f')} más"] if len(hoy_ons) > 4 else [])
