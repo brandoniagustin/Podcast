@@ -502,7 +502,7 @@ def cortina(ruta_ap, ruta_ci):
 
 
 # Cómo tiene que sonar cada sigla (solo para la voz; el guion escrito queda igual)
-PRONUNCIA = {r"\bMEP\b": "mep", r"\bEdenor\b": "Edenór"}
+PRONUNCIA = {r"\bMEP\b": "mep", r"\bEdenor\b": "Edenór", r"\bCEDEARs?\b": "cedears"}
 
 
 async def locutar(texto, ruta):
@@ -548,6 +548,8 @@ def feed(eps):
     <language>es-ar</language>
     <description>Resumen diario del mercado argentino: dólar, BCRA, acciones, bonos, tasas, ONs y fondos comunes. Por @brandoniagustin. Voz generada por IA. No constituye recomendación de inversión.</description>
     <itunes:author>@brandoniagustin</itunes:author>
+    <itunes:owner><itunes:name>Mercado Contado</itunes:name><itunes:email>mercadocontadopodcast@gmail.com</itunes:email></itunes:owner>
+    <managingEditor>mercadocontadopodcast@gmail.com (Mercado Contado)</managingEditor>
     <itunes:image href="{SITIO}/Podcast/portada.jpg"/>
     <image><url>{SITIO}/Podcast/portada.jpg</url><title>Mercado Contado</title><link>{SITIO}/Podcast/</link></image>
     <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
