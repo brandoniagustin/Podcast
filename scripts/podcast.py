@@ -594,14 +594,87 @@ def foto_byma():
             if pg >= ((j.get("content") or {}).get("page_count") or 1): break
         return [{k: x.get(k) for k in CAMPOS_FOTO} for x in out]
     bonos, letras, cedears = todas("public-bonds"), todas("lebacs"), todas("cedears")
+    ruta = os.path.join(RAIZ, "data", "byma_cierre.json")
     if not any((x.get("volume") or 0) > 0 for x in bonos + cedears):
-        print("BYMA sin operaciones hoy: se mantiene la foto anterior."); return
+        if os.path.exists(ruta):
+            print("BYMA sin operaciones hoy: se mantiene la foto anterior."); return
+        foto_desde_historico(letras, cedears, ruta); return
     lider = sum(x.get("volumeAmount") or 0 for t0, t1 in ((True, False), (False, True)) for x in byma_lista("leading-equity", t0, t1) if x.get("denominationCcy") == "ARS")
     foto = {"fecha": HOY.isoformat(), "bonos": bonos, "letras": letras, "cedears": cedears,
             "acciones": {"lider": lider, "total": vol_acciones()}}
     os.makedirs(os.path.join(RAIZ, "data"), exist_ok=True)
     json.dump(foto, open(os.path.join(RAIZ, "data", "byma_cierre.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print("Foto de BYMA guardada:", len(bonos), "bonos,", len(letras), "letras,", len(cedears), "CEDEARs")
+
+
+def foto_desde_historico(letras, cedears, ruta):
+    """Si todavía no hay foto y BYMA no tiene precios (fin de semana), arma la foto del último cierre
+    con las series históricas diarias de BYMA. Se usa una sola vez, para arrancar."""
+    import time
+    H = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/chart/historical-series/history"
+    hasta = int(time.time()); desde = hasta - 12 * 86400
+
+    def hist(sym):
+        for _ in range(3):
+            try:
+                j = S.get(H, params={"symbol": sym + " 24HS", "resolution": "D", "from": desde, "to": hasta}, timeout=20).json()
+                if j.get("s") == "ok" and j.get("t"): return j
+                return None
+            except Exception:
+                time.sleep(0.6)
+        return None
+
+    def fila(base, ccy, venc=None):
+        j = hist(base)
+        if not j: return None
+        c, v = j["c"][-1], j["v"][-1] or 0
+        p = j["c"][-2] if len(j["c"]) > 1 else None
+        dia = datetime.fromtimestamp(j["t"][-1], AR).date().isoformat()
+        return {"symbol": base, "denominationCcy": ccy, "settlementType": "2", "trade": c, "closingPrice": c, "previousClosingPrice": p,
+                "volume": v, "volumeAmount": v * c, "maturityDate": venc, "tradeHour": "17:00:00", "_dia": dia}
+
+    ced_a = [f for f in (fila(x["symbol"], "ARS") for x in cedears if x.get("denominationCcy") == "ARS") if f]
+    top = sorted([f for f in ced_a if f["volume"] > 0], key=lambda f: -f["volumeAmount"])[:80]
+    otros = {x["symbol"]: x for x in cedears if x.get("denominationCcy") != "ARS"}
+    ced_cd = []
+    for f in top:
+        for suf, ccy in (("D", "USD"), ("C", "EXT")):
+            q = otros.get(f["symbol"] + "." + suf) or otros.get(f["symbol"] + suf)
+            if q:
+                r = fila(q["symbol"], ccy)
+                if r: ced_cd.append(r)
+    pesos = ["T15E7", "T30A7", "T30J7", "T31Y7", "TZX27", "TZX28", "TZXA7", "TZXD7", "TZXD8", "TZXM7", "TZXM8", "TZXM9", "TZXO7", "TZXS7", "TZXS8", "TZXY7"]
+    pesos += [x["symbol"] for x in letras if x.get("denominationCcy") == "ARS" and re.match(r"^(S|X)\d\d[A-Z]\d$", x["symbol"])]
+    venc = {x["symbol"]: x.get("maturityDate") for x in letras}
+    bon = [f for f in (fila(s_, "USD") for s_ in ("GD30D", "GD35D", "GD41D", "AL30D", "AL35D", "AL41D")) if f]
+    let = []
+    for s_ in dict.fromkeys(pesos):
+        v_ = venc.get(s_)
+        if not v_:
+            try:
+                fj = S.post("https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/bnown/fichatecnica/especies/general",
+                            json={"symbol": s_}, timeout=20).json()
+                v_ = ((fj.get("data") or [{}])[0].get("fechaVencimiento") or "")[:10] or None
+            except Exception:
+                v_ = None
+        f = fila(s_, "ARS", v_)
+        if f: (let if s_[0] in "SX" else bon).append(f)
+    lider = total = 0.0
+    for ep in ("leading-equity", "general-equity"):
+        for x in byma_lista(ep, False, True, excluir=False):
+            if x.get("denominationCcy") != "ARS": continue
+            f = fila(x["symbol"], "ARS")
+            if f:
+                total += f["volumeAmount"]
+                if ep == "leading-equity": lider += f["volumeAmount"]
+    todos = bon + let + ced_a + ced_cd
+    if not todos: print("No se pudo armar la foto desde el histórico."); return
+    dia = max(f["_dia"] for f in todos)
+    for f in todos: f.pop("_dia", None)
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    json.dump({"fecha": dia, "bonos": bon, "letras": let, "cedears": ced_a + ced_cd, "acciones": {"lider": lider, "total": total}},
+              open(ruta, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print("Foto armada desde el histórico de BYMA:", dia, len(bon), "bonos,", len(let), "letras,", len(ced_a + ced_cd), "CEDEARs")
 
 
 def main():
