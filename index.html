@@ -1,28 +1,148 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>(function(){var t="noche";try{t=localStorage.getItem("tema")||"noche"}catch(e){}var r=document.documentElement;r.setAttribute("data-tema",t);r.setAttribute("data-theme",t==="dia"?"light":"dark")})()</script>
 <meta charset="utf-8">
-<title>Mercado Contado · Escuchalo en Spotify</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="El cierre del mercado argentino en 3 minutos: dólar, acciones, CEDEARs, bonos, tasas y FCI. Todos los días hábiles, 19:30.">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Mercado Contado">
-<meta property="og:title" content="Mercado Contado · El cierre del mercado argentino en 3 minutos">
-<meta property="og:description" content="Dólar, acciones, CEDEARs, bonos, tasas y FCI. Todos los días hábiles, 19:30. Escuchalo en Spotify.">
-<meta property="og:image" content="https://brandoniagustin.github.io/Podcast/tarjeta.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:url" content="https://brandoniagustin.github.io/Podcast/spotify/">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@MercadoContado">
-<meta name="twitter:title" content="Mercado Contado · El cierre del mercado argentino en 3 minutos">
-<meta name="twitter:description" content="Dólar, acciones, CEDEARs, bonos, tasas y FCI. Todos los días hábiles, 19:30.">
-<meta name="twitter:image" content="https://brandoniagustin.github.io/Podcast/tarjeta.jpg">
-<meta http-equiv="refresh" content="0; url=https://open.spotify.com/show/0gIS6mEvSaiYb5swORp0cQ">
-<style>body{margin:0;background:#0d1117;color:#e6edf3;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center}a{color:#1db954}</style>
+<title>Mercado Contado · podcast de @brandoniagustin</title>
+<link rel="alternate" type="application/rss+xml" title="Mercado Contado" href="feed.xml">
+<style>
+  :root{--bg:#0d1117;--panel:#151b23;--panel2:#1b222c;--line:#2a333f;--txt:#e6edf3;--mut:#8b97a6;--up:#2fbf71;--down:#f0616d;--acc:#d6a84b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+  main{padding:20px 28px 10px;display:flex;flex-direction:column;gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+  .card h2{margin:0 0 4px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);font-weight:700}
+  .card .bajada{color:var(--mut);font-size:12.5px;margin:0 0 12px}
+  .up{color:var(--up)} .down{color:var(--down)} .flat{color:var(--mut)}
+  .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .kpi .n{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--txt)}
+  .kpi .s{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi .v{font-size:26px;font-weight:800;margin-top:6px}
+  .kpi .d{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;gap:6px}
+  .kpi svg{width:100%;height:34px;display:block;margin-top:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+  .chip{font:inherit;font-size:12.5px;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .chip.on{color:var(--txt);border-color:var(--line2);background:var(--chip)}
+  .chip.per.on{background:var(--acc);color:#0b1220;border-color:var(--acc)}
+  .sep{flex:1}
+  .graf{position:relative}
+  .graf svg{width:100%;height:auto;display:block}
+  .tip{position:absolute;pointer-events:none;background:var(--tip);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;white-space:nowrap;display:none;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  .tip b{display:block;margin-bottom:3px}
+  .tip span{display:flex;justify-content:space-between;gap:14px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th{color:var(--mut);font-weight:600;font-size:12px;text-align:right;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:7px 10px;border-bottom:1px solid var(--row);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  td:first-child{white-space:normal}
+  td small{color:var(--mut)}
+  tr.grupo td{color:var(--acc);font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding-top:14px;border-bottom:1px solid var(--line)}
+  tbody tr:not(.grupo):hover td{background:var(--hover)}
+  .scroll{overflow-x:auto}
+  .grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
+  .vacio{color:var(--mut);font-size:13px;padding:12px 0}
+  footer{color:var(--mut);font-size:12px;padding:6px 28px 28px;line-height:1.6}
+  footer .disc{margin-top:6px}
+  @media (max-width:1300px){ .kpis{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  @media (max-width:1000px){ main{padding:16px} .grid2{grid-template-columns:1fr} footer{padding:6px 16px 24px} }
+  @media (max-width:620px){ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .kpi .v{font-size:22px} }
+</style>
+<style>
+  main{max-width:980px;margin:0 auto;width:100%}
+  .play{display:flex;flex-direction:column;gap:10px}
+  .play h3{margin:0;font-size:20px}
+  .play audio{width:100%}
+  .meta{color:var(--mut);font-size:13px}
+  details{margin-top:4px} summary{cursor:pointer;color:var(--acc);font-size:13px;font-weight:600}
+  .guion{white-space:pre-line;line-height:1.6;font-size:14px;color:var(--txt2);margin-top:8px}
+  .ep{display:grid;grid-template-columns:1fr minmax(220px,340px);gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--row)}
+  .ep:last-child{border-bottom:0} .ep b{display:block} .ep audio{width:100%;height:36px}
+  .rss{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--mut)}
+  .rss code{background:var(--chip);padding:3px 8px;border-radius:6px;color:var(--txt);user-select:all}
+  @media (max-width:700px){ .ep{grid-template-columns:1fr} }
+</style>
+<style id="tema-dia-noche">
+:root{--line2:#3a4656;--row:#212935;--hover:#18202a;--track:#1f2731;--deep:#111720;--hi:#fff;--txt2:#c9d1d9;--tip:#0d1117f2;--soft:#ffffff0d;--chip:#232b36;
+ --tint-up:#1f3a2b;--tint-down:#3a1f24;--tint-usd:#123a3c;--tint-dl:#3a3018;--t-gold:#e9cf98;--t-up2:#5fd395;--t-blue2:#8fb0f5;--t-red2:#e58b89;color-scheme:dark}
+:root[data-tema=dia]{--bg:#f4f6f9;--panel:#ffffff;--panel2:#eef1f5;--line:#d9dee5;--txt:#1b2129;--mut:#5d6878;--up:#15803d;--down:#c62f3a;--acc:#b7861b;
+ --line2:#c3cad3;--row:#e6e9ee;--hover:#f0f3f7;--track:#e4e8ee;--deep:#f7f9fb;--hi:#0f1720;--txt2:#38424f;--tip:#fffffff5;--soft:#0000000a;--chip:#e9edf2;
+ --tint-up:#dcf3e4;--tint-down:#fbe1e3;--tint-usd:#d8f1f2;--tint-dl:#f6ecd2;--t-gold:#8a6414;--t-up2:#15803d;--t-blue2:#2f5fd0;--t-red2:#b4232f;color-scheme:light}
+:root[data-tema=dia] body{background:var(--bg);color:var(--txt)}
+:root[data-tema=dia] [style*="box-shadow"],:root[data-tema=dia] .tip{box-shadow:0 6px 24px rgba(20,30,45,.14)!important}
+[stroke="var(--line2)"]{stroke:var(--line2)}[stroke="var(--mut)"]{stroke:var(--mut)}[stroke="var(--row)"]{stroke:var(--row)}
+
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@1,600&family=Inter:wght@300;900&display=swap" rel="stylesheet">
+<style id="cabecera-argy">
+/* cabecera común del sitio (mismo estilo que FCI) */
+:root{--acab-hi:#fff;--acab-mut:#8b97a6;--acab-txt:#e6edf3;--acab-line:#2a333f;--acab-cel:#74acdf;--acab-sombra:0 2px 10px rgba(13,17,23,.85),0 0 2px rgba(13,17,23,.9)}
+:root[data-tema=dia]{--acab-hi:#0f1720;--acab-mut:#5d6878;--acab-txt:#1b2129;--acab-line:#d9dee5;--acab-cel:#3f7fbf;--acab-sombra:none}
+.acab{position:relative;padding:12px 28px 10px;border-bottom:1px solid var(--acab-line);text-align:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(ellipse at 50% 0%,rgba(116,172,223,.14),transparent 65%)}
+:root[data-tema=dia] .acab{background:radial-gradient(ellipse at 50% 0%,rgba(116,172,223,.22),transparent 65%)}
+.acab .acab-tit,.acab .acab-der{position:relative;z-index:1}
+.acab-tit{display:flex;flex-direction:column;align-items:center}
+.acab h1.acab-h,.acab-tit h1.acab-h{margin:0;padding:0;display:flex;flex-direction:column;align-items:center;font-weight:400;font-size:inherit;line-height:normal;letter-spacing:normal;text-transform:none;gap:0;border:0;background:none}
+.acab-h .t-k{font-family:"Crimson Text",Georgia,serif;font-style:italic;font-weight:600;font-size:18px;color:var(--acab-cel);letter-spacing:.02em;text-shadow:var(--acab-sombra)}
+.acab-h .t-m{font-family:Inter,system-ui,sans-serif;font-weight:900;font-size:34px;letter-spacing:-.01em;line-height:1.05;color:var(--acab-hi);text-shadow:var(--acab-sombra)}
+.acab-h .t-s{font-family:Inter,system-ui,sans-serif;font-weight:300;font-size:15px;letter-spacing:.5em;margin:4px 0 0 .5em;color:var(--acab-cel);text-shadow:var(--acab-sombra)}
+.acab-bandera{display:flex;width:120px;height:4px;margin-top:8px;border-radius:3px;overflow:hidden}
+.acab-bandera b{flex:1;background:#74acdf} .acab-bandera b:nth-child(2){background:#fff}
+:root[data-tema=dia] .acab-bandera b:nth-child(2){background:#e6eaf0}
+.acab-der{color:var(--acab-mut);font-size:12.5px;text-align:right;position:absolute;right:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.acab-der b{color:var(--acab-txt)}
+@media (max-width:1000px){ .acab{padding:8px 16px 6px} .acab-h .t-m{font-size:22px} .acab-h .t-s{font-size:11px;letter-spacing:.35em} .acab-h .t-k{font-size:14px} .acab-bandera{margin-top:5px}
+  .acab-der{position:static;transform:none;align-items:center;text-align:center;margin-top:6px} }
+.acciones{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 4px}
+.bx{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:var(--txt);color:var(--bg);font-weight:700;font-size:13px;text-decoration:none}
+.bx.spot{background:#1db954;color:#06140b}
+.bx.sec{background:transparent;color:var(--txt);border:1px solid var(--line)}
+.bajada a{color:var(--acc)}
+</style>
 </head>
 <body>
-<p>Abriendo <b>Mercado Contado</b> en Spotify…<br><a href="https://open.spotify.com/show/0gIS6mEvSaiYb5swORp0cQ">Si no se abre, tocá acá</a></p>
-<script>location.replace("https://open.spotify.com/show/0gIS6mEvSaiYb5swORp0cQ")</script>
+<div class="acab">
+  <div class="acab-tit"><h1 class="acab-h"><span class="t-k">Podcast</span><span class="t-m">MERCADO CONTADO</span><span class="t-s">EL CIERRE EN 3 MINUTOS</span></h1><i class="acab-bandera"><b></b><b></b><b></b></i></div>
+  <div class="acab-der"><span>Nuevo episodio <b>cada día hábil, 19:30</b></span><span>Dólar, BCRA, acciones, bonos, tasas, ONs y FCI</span></div>
+</div>
+<main>
+  <section class="card play" id="ultimo"><div class="vacio">Cargando…</div></section>
+  <section class="card">
+    <h2>Episodios anteriores</h2>
+    <div id="lista"></div>
+  </section>
+  <section class="card">
+    <h2>Escuchalo en tu app de podcasts</h2>
+    <p class="bajada">Copiá esta dirección y agregala en tu app (en Apple Podcasts: Biblioteca → … → Seguir un programa por URL; en Pocket Casts o AntennaPod: agregar por URL).</p>
+    <span class="rss">Feed RSS: <code id="feed"></code></span>
+    <p class="bajada" style="margin-top:10px">En Spotify: <a href="https://open.spotify.com/show/0gIS6mEvSaiYb5swORp0cQ" target="_blank" rel="noopener">Mercado Contado</a></p>
+    <p class="bajada" style="margin-top:4px">Y en X, todos los días: <a href="https://x.com/mercadocontado" target="_blank" rel="noopener">@mercadocontado</a></p>
+  </section>
+</main>
+<footer>
+  Locución generada automáticamente con inteligencia artificial (voz "Tomás", español de Argentina) a partir de los datos del sitio. Puede contener errores de lectura.
+  <div class="disc">La información es de carácter informativo y no constituye una recomendación de inversión. · Autor: <b>@brandoniagustin</b></div>
+</footer>
+<script>
+const $=s=>document.querySelector(s);
+const mmss=s=>Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
+$("#feed").textContent=location.origin+location.pathname.replace(/index\.html$/,"")+"feed.xml";
+fetch("episodios.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(E=>{
+  if(!E.length){ $("#ultimo").innerHTML='<div class="vacio">Todavía no hay episodios. El primero sale el próximo día hábil a las 19:30.</div>'; $("#lista").innerHTML=""; return; }
+  const u=E[0];
+  $("#ultimo").innerHTML=`<h2>Último episodio</h2><h3>${u.titulo}</h3><span class="meta">${mmss(u.duracion)} · ${u.fecha.split("-").reverse().join("/")}</span>
+    <audio controls preload="metadata" src="${u.archivo}"></audio>
+    <div class="acciones"><a class="bx" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(u.post || ("🎙️ Mercado Contado | "+u.titulo+"\n\n📊 Todos los datos: https://brandoniagustin.github.io\n▶️ Escuchalo en 3 minutos: https://brandoniagustin.github.io/Podcast/spotify/"))}">𝕏 Compartir en X</a>
+      <a class="bx spot" target="_blank" rel="noopener" href="https://open.spotify.com/show/0gIS6mEvSaiYb5swORp0cQ">▶ Escuchar en Spotify</a>
+      <a class="bx sec" target="_blank" rel="noopener" href="https://x.com/mercadocontado">Seguir a @mercadocontado</a></div>
+    <details><summary>Leer el guion</summary><div class="guion">${u.guion.replace(/</g,"&lt;")}</div></details>`;
+  $("#lista").innerHTML=E.slice(1).map(e=>`<div class="ep"><div><b>${e.titulo}</b><span class="meta">${mmss(e.duracion)}</span></div><audio controls preload="none" src="${e.archivo}"></audio></div>`).join("")||'<div class="vacio">Acá van a aparecer los episodios anteriores.</div>';
+});
+</script>
+<script src="/nav.js"></script>
 </body>
 </html>
