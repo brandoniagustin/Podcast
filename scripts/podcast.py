@@ -85,6 +85,64 @@ def byma_bonos(simbolos):
     return out
 
 
+def byma_lista(ep, t0=False, t1=True, excluir=True):
+    """Lista de especies de un endpoint público de BYMA (acciones, cedears)."""
+    url = "https://open.bymadata.com.ar/vanoms-be-core/rest/api/bymadata/free/" + ep
+    try:
+        j = S.post(url, json={"excludeZeroPxAndQty": excluir, "T2": False, "T1": t1, "T0": t0}, timeout=40).json()
+    except Exception as e:
+        print("BYMA", ep, e)
+        return []
+    return j if isinstance(j, list) else (j.get("data") or [])
+
+
+def vol_acciones():
+    """Volumen en pesos de acciones: panel líder + general, contado inmediato y 24 hs."""
+    tot = 0.0
+    for ep in ("leading-equity", "general-equity"):
+        for t0, t1 in ((True, False), (False, True)):
+            tot += sum(x.get("volumeAmount") or 0 for x in byma_lista(ep, t0, t1) if x.get("denominationCcy") == "ARS")
+    return tot
+
+
+CEDEARS_NOM = {"AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia", "GOOGL": "Alphabet", "AMZN": "Amazon", "META": "Meta", "TSLA": "Tesla",
+    "AVGO": "Broadcom", "AMD": "AMD", "INTC": "Intel", "MU": "Micron", "ORCL": "Oracle", "IBM": "IBM", "CSCO": "Cisco", "QCOM": "Qualcomm",
+    "TSM": "TSMC", "ASML": "ASML", "ADBE": "Adobe", "CRM": "Salesforce", "NFLX": "Netflix", "PLTR": "Palantir", "UBER": "Uber", "SHOP": "Shopify",
+    "SPOT": "Spotify", "PYPL": "PayPal", "COIN": "Coinbase", "MSTR": "Strategy", "MELI": "Mercado Libre", "GLOB": "Globant", "NU": "Nubank",
+    "DESP": "Despegar", "BABA": "Alibaba", "JD": "JD punto com", "PBR": "Petrobras", "VALE": "Vale", "VIST": "Vista", "XOM": "Exxon", "CVX": "Chevron",
+    "JPM": "JPMorgan", "BAC": "Bank of America", "C": "Citigroup", "GS": "Goldman Sachs", "V": "Visa", "MA": "Mastercard", "BRKB": "Berkshire Hathaway",
+    "KO": "Coca-Cola", "PEP": "Pepsico", "MCD": "McDonald's", "WMT": "Walmart", "COST": "Costco", "NKE": "Nike", "DIS": "Disney", "PFE": "Pfizer",
+    "LLY": "Eli Lilly", "MRNA": "Moderna", "BA": "Boeing", "F": "Ford", "GM": "General Motors", "B": "Barrick", "GOLD": "Barrick", "NEM": "Newmont",
+    "SNDK": "SanDisk", "NBIS": "Nebius", "CRWV": "CoreWeave", "RGTI": "Rigetti", "SATL": "Satellogic", "BB": "BlackBerry", "ARCO": "Arcos Dorados",
+    "OKLO": "Oklo", "ONDS": "Ondas", "TWLO": "Twilio", "HOOD": "Robinhood", "SOFI": "SoFi", "ARM": "Arm", "SMCI": "Super Micro", "JMIA": "Jumia", "NTRA": "Natera", "KEP": "Kepco", "ANF": "Abercrombie", "SNOW": "Snowflake", "ABNB": "Airbnb",
+    "SPY": "el ETF del ese y pe quinientos", "QQQ": "el ETF del Nasdaq", "DIA": "el ETF del Dow Jones", "IWM": "el ETF del Russell dos mil",
+    "EWZ": "el ETF de Brasil", "IBIT": "el ETF de Bitcoin", "ETHA": "el ETF de Ethereum", "GLD": "el ETF de oro", "SLV": "el ETF de plata",
+    "TQQQ": "el ETF apalancado del Nasdaq", "SH": "el ETF inverso del ese y pe", "PSQ": "el ETF inverso del Nasdaq", "VXX": "el ETF de volatilidad",
+    "XLE": "el ETF de energía", "XLF": "el ETF de bancos", "SMH": "el ETF de semiconductores", "EEM": "el ETF de emergentes"}
+
+
+def nom_cedear(k):
+    return CEDEARS_NOM.get(k) or " ".join(k)          # si no hay nombre, se deletrea el ticker
+
+
+def nom_emisor(e):
+    """'CHEMICAL SOLAR II S.A.' -> 'Chemical Solar dos'."""
+    import re as _re
+    e = _re.sub(r"\s+(S\.?A\.?U?\.?|S\.?R\.?L\.?|S\.?A\.?I\.?C\.?.*|SAIC.*|S\.A\.I\. Y C\.F.*)$", "", (e or "").strip(), flags=_re.I)
+    rom = {"II": "dos", "III": "tres", "IV": "cuatro", "V": "cinco", "VI": "seis"}
+    out = []
+    for w in e.split():
+        if w.upper() in rom and out: out.append(rom[w.upper()])
+        elif w.upper() in ("DE", "DEL", "LA", "LAS", "LOS", "Y", "E"): out.append(w.lower())
+        elif len(w) <= 3 and w.isupper(): out.append(w)
+        else: out.append(w[:1].upper() + w[1:].lower())
+    return " ".join(out)
+
+
+def lista_txt(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " y " + xs[-1]
+
+
 # ------------------------------------------------------------ TIR de los Globales (condiciones del canje 2020)
 BONOS = {
     "30": dict(venc="2030-07-09", am=[("2024-07-09", "2024-07-09", 4), ("2025-01-09", "2030-07-09", 8)],
@@ -283,6 +341,23 @@ def guion():
                 t += " Del otro lado, las que más cayeron fueron " + " y ".join(nom(k) for k, _ in bajan) + "."
         elif suben:
             t += " Todas las acciones del panel terminaron en alza."
+        va = vol_acciones()
+        if va > 1e9:
+            t += f" En acciones se operaron {millones(round(va / 1e8) * 100)} de pesos."
+        partes.append(t)
+
+    # --- CEDEARs: volumen y los dos que más suben y más bajan (entre los que operaron más de 10 millones)
+    cd = [x for x in byma_lista("cedears") if x.get("denominationCcy") == "ARS" and (x.get("volume") or 0) > 0]
+    if cd:
+        vc = sum(x.get("volumeAmount") or 0 for x in cd)
+        mv = sorted([(x["symbol"], ((x.get("trade") or x.get("closingPrice")) / x["previousClosingPrice"] - 1) * 100) for x in cd
+                     if (x.get("volumeAmount") or 0) >= 1e7 and x.get("previousClosingPrice") and (x.get("trade") or x.get("closingPrice"))], key=lambda kv: -kv[1])
+        t = f"En CEDEARs, el volumen operado fue de {millones(round(vc / 1e8) * 100)} de pesos."
+        su, ba = [x for x in mv if x[1] > 0][:2], [x for x in mv if x[1] < 0][::-1][:2]
+        if su:
+            t += " Los que más subieron fueron " + lista_txt([f"{nom_cedear(k)}, con {dec(v, 1)} por ciento" for k, v in su]) + "."
+        if ba:
+            t += " Y los que más bajaron, " + lista_txt([f"{nom_cedear(k)}, con {dec(-v, 1)} por ciento" for k, v in ba]) + "."
         partes.append(t)
 
     # --- renta fija: riesgo país y Globales
@@ -320,21 +395,42 @@ def guion():
         usd = sum(x["adjudicado"] for x in mes if "USD" in (x.get("moneda") or ""))
         t = f"En obligaciones negociables, en {MESES[int(dia[5:7]) - 1]} ya se colocaron {n(len(mes), 'f')} emisiones"
         t += f", por {millones(usd / 1e6)} de dólares." if usd else "."
-        hoy_ons = {x.get("emisor") for x in lic if x.get("estado") == "en_curso"}
-        if hoy_ons:
-            t += f" Hoy {'licitó una emisión' if len(hoy_ons) == 1 else 'licitaron ' + n(len(hoy_ons), 'f') + ' emisiones'}."
         partes.append(t)
+    hoy_ons = list(dict.fromkeys(nom_emisor(x.get("emisor")) for x in lic if x.get("estado") == "en_curso" and x.get("emisor")))
+    if hoy_ons:
+        nombres = hoy_ons[:4] + ([f"{n(len(hoy_ons) - 4, 'f')} más"] if len(hoy_ons) > 4 else [])
+        t = (f"Hoy está licitando obligaciones negociables {hoy_ons[0]}." if len(hoy_ons) == 1
+             else f"Hoy están licitando obligaciones negociables {lista_txt(nombres)}.")
+        if mes: partes[-1] += " " + t
+        else: partes.append(t)
 
     # --- FCI
     H = repo("FCI/main/data/historia.json") or {}
     pts = H.get("puntos") or []
     if pts:
         p = pts[-1]
-        t = f"Y en fondos comunes de inversión, el patrimonio de la industria es de {dec(p['total'] / 1e12)} billones de pesos"
+        t = "Y en fondos comunes de inversión"
+        if p.get("total_ant"):
+            vr = (p["total"] / p["total_ant"] - 1) * 100
+            t += (f", la industria {'creció' if vr > 0 else 'cayó'} {dec(vr)} por ciento, a {dec(p['total'] / 1e12)} billones de pesos" if abs(vr) >= 0.005
+                  else f", la industria se mantuvo en {dec(p['total'] / 1e12)} billones de pesos")
+        else:
+            t += f", el patrimonio de la industria es de {dec(p['total'] / 1e12)} billones de pesos"
         if p.get("flujo"):
             fl = p["flujo"] / 1e9
             t += f", con {'suscripciones' if fl > 0 else 'rescates'} netos por {n(abs(fl), 'm')} mil millones" if abs(fl) >= 1 else ""
-        partes.append(t + ".")
+        t += "."
+        D = repo("FCI/main/data/fondos.json") or {}
+        if D.get("filas"):
+            k = D["claves"]; ix = k.index
+            dM = max(1, (date.fromisoformat(D["fecha"]) - date.fromisoformat(D["mes"])).days)
+            mm = [(r[ix("fondo")], r[ix("var_m")] / 100 * 365 / dM * 100) for r in D["filas"]
+                  if r[ix("tipo")] == "Mercado de Dinero" and r[ix("moneda")] == "ARS" and (r[ix("pn")] or 0) >= 1e10
+                  and r[ix("fecha")] == D["fecha"] and r[ix("var_m")] is not None]
+            if mm:
+                f, tna = max(mm, key=lambda x: x[1])
+                t += f" El money market que mejor rindió en el mes es {f}, con una tasa nominal anual de {dec(tna)} por ciento."
+        partes.append(t)
 
     partes.append("Eso es todo por hoy. Todos los datos, en brandoniagustin punto github punto io. "
                   "La información es de carácter informativo y no constituye una recomendación de inversión. "
