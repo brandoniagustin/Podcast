@@ -567,7 +567,7 @@ def feed(eps):
     <item>
       <title>{e['titulo']}</title>
       <description>Resumen de mercados del {e['fecha_txt']}: dólar, BCRA, acciones, bonos, tasas, ONs y FCI.</description>
-      <enclosure url="{SITIO}/Podcast/{e['archivo']}" length="{e['bytes']}" type="audio/mpeg"/>
+      <enclosure url="{SITIO}/Podcast/{e['archivo']}?v={e['bytes']}" length="{e['bytes']}" type="audio/mpeg"/>
       <guid isPermaLink="false">mercado-argy-{e['fecha']}</guid>
       <pubDate>{format_datetime(f)}</pubDate>
       <itunes:duration>{int(e['duracion'])}</itunes:duration>
