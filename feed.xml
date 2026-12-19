@@ -1,20 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
   <channel>
-    <title>Mercado Argy · el cierre en 3 minutos</title>
+    <title>Mercado Contado</title>
     <link>https://brandoniagustin.github.io/Podcast/</link>
     <language>es-ar</language>
     <description>Resumen diario del mercado argentino: dólar, BCRA, acciones, bonos, tasas, ONs y fondos comunes. Por @brandoniagustin. Voz generada por IA. No constituye recomendación de inversión.</description>
     <itunes:author>@brandoniagustin</itunes:author>
+    <itunes:image href="https://brandoniagustin.github.io/Podcast/portada.jpg"/>
+    <image><url>https://brandoniagustin.github.io/Podcast/portada.jpg</url><title>Mercado Contado</title><link>https://brandoniagustin.github.io/Podcast/</link></image>
     <itunes:category text="Business"><itunes:category text="Investing"/></itunes:category>
     <itunes:explicit>false</itunes:explicit>
     <item>
       <title>El cierre del viernes dieciocho de diciembre</title>
       <description>Resumen de mercados del viernes dieciocho de diciembre: dólar, BCRA, acciones, bonos, tasas, ONs y FCI.</description>
-      <enclosure url="https://brandoniagustin.github.io/Podcast/episodios/2026-12-18.mp3" length="2430057" type="audio/mpeg"/>
+      <enclosure url="https://brandoniagustin.github.io/Podcast/episodios/2026-12-18.mp3" length="2436745" type="audio/mpeg"/>
       <guid isPermaLink="false">mercado-argy-2026-12-18</guid>
       <pubDate>Fri, 18 Dec 2026 19:30:00 -0300</pubDate>
-      <itunes:duration>151</itunes:duration>
+      <itunes:duration>152</itunes:duration>
     </item>
   </channel>
 </rss>
