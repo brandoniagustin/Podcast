@@ -97,7 +97,10 @@ def cauciones(dia):
         if not c: continue
         x = min(c, key=lambda x: x["maturityDate"])
         dd = (_d.fromisoformat(x["maturityDate"][:10]) - _d.fromisoformat(base[:10])).days
-        if dd > 0: out[mon] = (dd, x.get("closingPrice") or x.get("vwap"))
+        v = x.get("closingPrice") or x.get("vwap")
+        if (mon == "ARS" and v < 2) or (mon == "USD" and v < 0.2):   # BYMA a veces informa la tasa como fracción (0,215 = 21,5%)
+            v *= 100
+        if dd > 0: out[mon] = (dd, v)
     return out
 
 
@@ -619,7 +622,7 @@ def cortina(ruta_ap, ruta_ci):
 
 
 # Cómo tiene que sonar cada sigla (solo para la voz; el guion escrito queda igual)
-PRONUNCIA = {r"\bMEP\b": "mep", r"\bEdenor\b": "Edenór", r"\bCEDEARs?\b": "cedears"}
+PRONUNCIA = {r"\bMEP\b": "mep", r"\bEdenor\b": "Edenór", r"\bCEDEARs?\b": "cedears", r"\bYPFD?\b": "i pe efe"}
 
 
 async def locutar(texto, ruta):
