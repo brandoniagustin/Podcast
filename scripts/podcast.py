@@ -558,7 +558,7 @@ def guion():
                 t += f" El money market que mejor rindió en el mes es {f}, con una tasa nominal anual de {dec(tna)} por ciento."
         partes.append(t)
 
-    partes.append("Eso es todo por hoy. Todos los datos, en mercado contado punto com punto a erre. "
+    partes.append("Eso es todo por hoy. Todos los datos, en mercado contado punto com punto ar. "
                   "La información es de carácter informativo y no constituye una recomendación de inversión. "
                   + ("Que tengas un muy buen fin de semana." if date.fromisoformat(dia).weekday() == 4 else "Nos escuchamos mañana."))
     return "\n\n".join(partes), datos
