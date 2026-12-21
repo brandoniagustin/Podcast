@@ -546,7 +546,7 @@ def guion():
                 t += f" El money market que mejor rindió en el mes es {f}, con una tasa nominal anual de {dec(tna)} por ciento."
         partes.append(t)
 
-    partes.append("Eso es todo por hoy. Todos los datos, en brandoniagustin punto github punto io. "
+    partes.append("Eso es todo por hoy. Todos los datos, en mercado contado punto com punto a erre. "
                   "La información es de carácter informativo y no constituye una recomendación de inversión. "
                   + ("Que tengas un muy buen fin de semana." if date.fromisoformat(dia).weekday() == 4 else "Nos escuchamos mañana."))
     return "\n\n".join(partes), datos
@@ -800,6 +800,9 @@ def main():
 
     ruta_j = os.path.join(RAIZ, "episodios.json")
     eps = json.load(open(ruta_j, encoding="utf-8")) if os.path.exists(ruta_j) else []
+    for e in eps:   # episodios viejos: los links para compartir pasan al dominio nuevo
+        if e.get("post"):
+            e["post"] = e["post"].replace("https://brandoniagustin.github.io", SITIO)
     eps = [e for e in eps if e["fecha"] != dia]
     eps.insert(0, {"fecha": dia, "fecha_txt": fecha_txt(dia), "titulo": f"El cierre del {fecha_txt(dia)}",
                    "archivo": archivo, "duracion": round(duracion(destino), 1), "bytes": os.path.getsize(destino), "guion": texto,
