@@ -1,8 +1,8 @@
 [
  {
   "fecha": "2026-12-21",
-  "fecha_txt": "lunes veintiuno de diciembre",
-  "titulo": "El cierre del lunes veintiuno de diciembre",
+  "fecha_txt": "lunes 21/12/2026",
+  "titulo": "Lunes 21/12/2026",
   "archivo": "episodios/2026-12-21.mp3",
   "duracion": 212.0,
   "bytes": 3393035,
@@ -11,8 +11,8 @@
  },
  {
   "fecha": "2026-12-18",
-  "fecha_txt": "viernes dieciocho de diciembre",
-  "titulo": "El cierre del viernes dieciocho de diciembre",
+  "fecha_txt": "viernes 18/12/2026",
+  "titulo": "Viernes 18/12/2026",
   "archivo": "episodios/2026-12-18.mp3",
   "duracion": 211.0,
   "bytes": 3376735,
