@@ -156,7 +156,7 @@ fetch("episodios.json?v="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.json():[
   const u=E[0];
   $("#ultimo").innerHTML=`<h2>Último episodio</h2><h3>${u.titulo}</h3><span class="meta">${mmss(u.duracion)} · ${u.fecha.split("-").reverse().join("/")}</span>
     <audio controls preload="metadata" src="${u.archivo}"></audio>
-    <div class="acciones"><a class="bx" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent(u.post || ("🎙️ Mercado Contado | "+u.titulo+"\n\n📊 Todos los datos: https://mercadocontado.com.ar\n▶️ Escuchalo en 3 minutos: https://mercadocontado.com.ar/Podcast/spotify/"))}">𝕏 Compartir en X</a>
+    <div class="acciones"><a class="bx" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent((u.post || ("🎙️ Mercado Contado | "+u.titulo+"\n\n📊 Todos los datos: https://mercadocontado.com.ar\n▶️ Escuchalo en 3 minutos: https://mercadocontado.com.ar/Podcast/spotify/")).split("https://brandoniagustin.github.io").join("https://mercadocontado.com.ar"))}">𝕏 Compartir en X</a>
       <a class="bx spot" target="_blank" rel="noopener" href="https://open.spotify.com/show/0gIS6mEvSaiYb5swORp0cQ">▶ Escuchar en Spotify</a>
       <a class="bx sec" target="_blank" rel="noopener" href="https://x.com/mercadocontado">Seguir a @mercadocontado</a></div>
     <details><summary>Leer el guion</summary><div class="guion">${u.guion.replace(/</g,"&lt;")}</div></details>`;
