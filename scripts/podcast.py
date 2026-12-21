@@ -292,6 +292,12 @@ def fecha_txt(f, con_dia=True):
     return (f"{DIAS[d.weekday()]} " if con_dia else "") + f"{n(d.day)} de {MESES[d.month - 1]}"
 
 
+def fecha_num(f):
+    """Fecha escrita con números para títulos y textos (la voz sigue diciéndola con palabras): 'lunes 21/12/2026'."""
+    d = date.fromisoformat(f)
+    return f"{DIAS[d.weekday()]} {d.day:02d}/{d.month:02d}/{d.year}"
+
+
 def cuando(f):
     """'hoy', 'ayer' o el día de la semana para fechas recientes."""
     d = date.fromisoformat(f)
@@ -806,11 +812,12 @@ def main():
 
     ruta_j = os.path.join(RAIZ, "episodios.json")
     eps = json.load(open(ruta_j, encoding="utf-8")) if os.path.exists(ruta_j) else []
-    for e in eps:   # episodios viejos: los links para compartir pasan al dominio nuevo
+    for e in eps:   # episodios viejos: los links para compartir pasan al dominio nuevo y la fecha del título va con números
         if e.get("post"):
             e["post"] = e["post"].replace("https://brandoniagustin.github.io", SITIO)
+        e["fecha_txt"] = fecha_num(e["fecha"]); e["titulo"] = fecha_num(e["fecha"]).capitalize()
     eps = [e for e in eps if e["fecha"] != dia]
-    eps.insert(0, {"fecha": dia, "fecha_txt": fecha_txt(dia), "titulo": f"El cierre del {fecha_txt(dia)}",
+    eps.insert(0, {"fecha": dia, "fecha_txt": fecha_num(dia), "titulo": fecha_num(dia).capitalize(),
                    "archivo": archivo, "duracion": round(duracion(destino), 1), "bytes": os.path.getsize(destino), "guion": texto,
                    "post": post_x(dia, datos)})
     eps.sort(key=lambda e: e["fecha"], reverse=True)
