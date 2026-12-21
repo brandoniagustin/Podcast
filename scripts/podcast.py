@@ -21,7 +21,7 @@ from num2words import num2words
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = "https://raw.githubusercontent.com/brandoniagustin"
-SITIO = "https://brandoniagustin.github.io"
+SITIO = "https://mercadocontado.com.ar"
 VOZ = os.environ.get("PODCAST_VOZ", "es-AR-TomasNeural")
 VELOCIDAD = os.environ.get("PODCAST_VELOCIDAD", "+4%")
 MAX_EPISODIOS = 30
@@ -281,7 +281,7 @@ def post_x(dia, datos):
     """Texto del post diario para X: un dato por renglón y el link (con tarjeta grande) que abre Spotify."""
     d = date.fromisoformat(dia)
     cab = f"🎙️ Mercado Contado | Cierre del {DIAS[d.weekday()]} {dia[8:10]}/{dia[5:7]}"
-    return cab + "\n\n" + "\n".join(datos.get("post", [])) + f"\n\n📊 Todos los datos: https://brandoniagustin.github.io\n▶️ Escuchalo en 3 minutos: https://brandoniagustin.github.io/Podcast/spotify/?e={dia}"
+    return cab + "\n\n" + "\n".join(datos.get("post", [])) + f"\n\n📊 Todos los datos: https://mercadocontado.com.ar\n▶️ Escuchalo en 3 minutos: https://mercadocontado.com.ar/Podcast/spotify/?e={dia}"
 
 
 def fecha_txt(f, con_dia=True):
