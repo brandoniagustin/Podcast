@@ -23,7 +23,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = "https://raw.githubusercontent.com/brandoniagustin"
 SITIO = "https://mercadocontado.com.ar"
 VOZ = os.environ.get("PODCAST_VOZ", "es-AR-TomasNeural")
-VELOCIDAD = os.environ.get("PODCAST_VELOCIDAD", "+4%")
+VELOCIDAD = os.environ.get("PODCAST_VELOCIDAD", "+15%")
 MAX_EPISODIOS = 30
 AR = timezone(timedelta(hours=-3))
 HOY = datetime.now(AR).date()
@@ -340,6 +340,9 @@ def guion():
             t += f", con {variacion((mep / prev[0] - 1) * 100)}"
         datos.setdefault("post", []).append(f"💵 MEP: ${ar(mep)}" + (f" ({(mep / prev[0] - 1) * 100:+.2f}%)".replace(".", ",") if prev else ""))
         t += f". El cable terminó en {pesos(round(ccl))}, y el canje quedó en {dec((ccl / mep - 1) * 100, 1)} por ciento."
+        may = serie[-1].get("may")
+        if may:   # brecha contra el oficial mayorista (A3)
+            t += f" La brecha con el oficial mayorista quedó en {dec((ccl / may - 1) * 100, 1)} por ciento para el cable y en {dec((mep / may - 1) * 100, 1)} por ciento para el MEP."
         bna = get_json("https://dolarapi.com/v1/dolares/oficial")
         if bna and bna.get("venta"):
             t += f" En el Banco Nación, el oficial se vende a {pesos(bna['venta'])}."
