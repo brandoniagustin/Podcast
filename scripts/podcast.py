@@ -224,7 +224,7 @@ def tir_bono(k, precio, liq):
     lo, hi = -0.5, 3.0
     for _ in range(120):
         m = (lo + hi) / 2
-        lo, hi = (m, hi) if pv(m) > precio + corrido else (lo, m)
+        lo, hi = (m, hi) if pv(m) > precio else (lo, m)   # BYMA cotiza precio sucio (con el interés corrido)
     return (lo + hi) / 2 * 100
 
 
@@ -440,6 +440,9 @@ def guion():
 
     # --- renta fija: riesgo país y Globales
     rp = get_json("https://api.argentinadatos.com/v1/finanzas/indices/riesgo-pais") or []
+    # ArgentinaDatos publica con demora: se suma el cierre preliminar que informan los diarios (bot del BCRA en Spot-Futuros)
+    ult_rp = rp[-1]["fecha"][:10] if rp else ""
+    rp += [{"fecha": f, "valor": v} for f, v, *_ in ((B.get("preliminar") or {}).get("riesgo") or []) if f > ult_rp]
     t = ""
     if len(rp) >= 2:
         u, a = rp[-1]["valor"], rp[-2]["valor"]
