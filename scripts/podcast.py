@@ -388,6 +388,11 @@ def ar(v, d=2):
     return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def pct_txt(v, d=2):
+    """0.4812 -> '0,48%' (sin signo: la flecha de la placa marca si sube o baja)."""
+    return ar(abs(v), d) + "%"
+
+
 def post_x(dia, datos):
     """Texto del post diario para X: un dato por renglón y el link (con tarjeta grande) que abre Spotify."""
     d = date.fromisoformat(dia)
@@ -449,6 +454,10 @@ def guion():
         datos.setdefault("post", []).append(f"💵 MEP: ${ar(mep)}" + (f" ({(mep / prev[0] - 1) * 100:+.2f}%)".replace(".", ",") if prev else ""))
         t += f". El cable terminó en {pesos(round(ccl))}, y el canje quedó en {dec((ccl / mep - 1) * 100, 1)} por ciento."
         may = serie[-1].get("may")
+        pl = datos.setdefault("placa", {})
+        pl["mep"] = ("Dólar MEP", "$" + ar(mep), pct_txt((mep / prev[0] - 1) * 100) if prev else None, mep >= prev[0] if prev else None, None)
+        pl["ccl"] = ("Dólar cable (CCL)", "$" + ar(ccl), pct_txt((ccl / prev[1] - 1) * 100) if prev else None, ccl >= prev[1] if prev else None,
+                     f"Brecha CCL {ar((ccl / may - 1) * 100)}% · MEP {ar((mep / may - 1) * 100)}%" if may else None)
         if may:   # brecha contra el oficial mayorista (A3)
             t += f" La brecha con el oficial mayorista quedó en {dec((ccl / may - 1) * 100, 1)} por ciento para el cable y en {dec((mep / may - 1) * 100, 1)} por ciento para el MEP."
         bna = get_json("https://dolarapi.com/v1/dolares/oficial")
@@ -466,6 +475,21 @@ def guion():
             tot = (vol[-1].get("transferencia") or 0) + (vol[-1].get("mep") or 0)
             t += f" En el spot se operaron {millones(tot / 1e6)} de dólares."
         partes.append(t)
+        datos.setdefault("placa", {})["a3500"] = ("A3500 (BCRA)", "$" + ar(a), pct_txt((a / b - 1) * 100), a >= b, None)
+    try:   # primer futuro de dólar de A3 (solo para la placa del cierre)
+        hist = repo("Spot-Futuros/main/data/historico.json") or []
+        fechas = sorted({x["fecha"] for x in hist})
+        if fechas:
+            fu = fechas[-1]
+            c = sorted([x for x in hist if x["fecha"] == fu], key=lambda x: x["vencimiento"])[0]
+            ca = next((x for x in hist if len(fechas) > 1 and x["fecha"] == fechas[-2] and x["contrato"] == c["contrato"]), None)
+            dias = max(1, (date.fromisoformat(c["vencimiento"]) - date.fromisoformat(fu)).days)
+            tna = (c["precio"] / c["spot"] - 1) * 365 / dias * 100 if c.get("spot") else None
+            datos.setdefault("placa", {})["futuro"] = ("Futuro " + c["contrato"].replace("DLR/", ""), "$" + ar(c["precio"]),
+                pct_txt((c["precio"] / ca["precio"] - 1) * 100) if ca else None, c["precio"] >= ca["precio"] if ca else None,
+                (f"TNA {ar(tna, 1)}%" if tna is not None else None))
+    except Exception as e:
+        print("Placa (futuro):", e)
 
     # --- BCRA: compras (oficial + preliminar) y reservas
     B = repo("Spot-Futuros/main/data/bcra.json") or {}
@@ -485,6 +509,9 @@ def guion():
         if R:
             t += f" Las reservas brutas quedaron en {millones(R[-1][1])} de dólares."
         partes.append(t)
+        et = ("BCRA compró" if v > 0 else "BCRA vendió" if v < 0 else "BCRA") + ("" if f == dia else f" ({f[8:10]}/{f[5:7]})")
+        datos.setdefault("placa", {})["bcra"] = (et, f"US$ {ar(abs(v), 0)} M" if v else "Sin intervenir",
+            f"Reservas US$ {ar(R[-1][1], 0)} M" if R else None, None, f"Acumulado {MESES[int(f[5:7]) - 1]} US$ {ar(mes, 0)} M")
 
     # --- acciones
     m = next((x for x in L.get("indices", []) if x.get("clave") == "merval"), None)
@@ -514,6 +541,8 @@ def guion():
                 t += " Del otro lado, las que más cayeron fueron " + " y ".join(nom(k) for k, _ in bajan) + "."
         elif suben:
             t += " Todas las acciones del panel terminaron en alza."
+        datos.setdefault("placa", {})["merval"] = ("MSCI Merval", ar(m["valor"], 0), pct_txt(m["var_pct"]), m["var_pct"] >= 0,
+            f"Sube más: {suben[0][0]} +{ar(suben[0][1])}%" if suben else (f"Baja más: {bajan[0][0]} {ar(bajan[0][1])}%" if bajan else None))
         va = vol_acciones()
         if va > 1e9:
             t += f" En acciones se operaron {millones(round(va / 1e8) * 100)} de pesos."
@@ -568,6 +597,9 @@ def guion():
         u, a = rp[-1]["valor"], rp[-2]["valor"]
         d = u - a
         datos.setdefault("post", []).append(f"📜 Riesgo país: {u:.0f} pb")
+        prelim = rp[-1]["fecha"][:10] > ult_rp
+        datos.setdefault("placa", {})["riesgo"] = ("Riesgo país", f"{u:.0f} pb", f"{abs(d):.0f} pb" if d else "sin cambios",
+            (d > 0, d < 0) if d else None, "Preliminar" if prelim else None)
         t = f"En renta fija, el riesgo país {'bajó' if d < 0 else 'subió' if d > 0 else 'se mantuvo en'}" + (f" {n(abs(d), 'm')} puntos básicos, a {n(u, 'm')} puntos." if d else f" {n(u, 'm')} puntos.")
     precios = byma_bonos(["GD30D", "GD35D"])
     liq = liquidacion()
@@ -588,6 +620,8 @@ def guion():
             dd2, v2 = cau["USD"]
             t += f" y la de dólares, en {dec(v2)} por ciento" + ("" if dd2 == dd else f" a {n(dd2, 'm')} {'día' if dd2 == 1 else 'días'}")
         t += "."
+        datos.setdefault("placa", {})["caucion"] = (f"Caución {dd} {'día' if dd == 1 else 'días'}", ar(v) + "%", "TNA en pesos", None,
+            f"En dólares {ar(cau['USD'][1])}%" if "USD" in cau else None)
     if tamar:
         t += (" La" if t else "En tasas, la") + f" TAMAR de bancos privados se ubicó en {dec(tamar[-1][1])} por ciento"
         t += f", mientras que el plazo fijo para personas paga {dec(pf[-1][1])} por ciento." if pf else "."
@@ -940,6 +974,11 @@ def main():
     json.dump(eps, open(ruta_j, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     open(os.path.join(RAIZ, "feed.xml"), "w", encoding="utf-8").write(feed(eps))
     print(f"Episodio {dia} listo: {eps[0]['duracion']} s")
+    try:   # placa del cierre para historias (si falla, el episodio sale igual)
+        import placa
+        placa.generar(dia, fecha_num(dia).capitalize(), datos.get("placa") or {})
+    except Exception as e:
+        print("Placa del cierre:", e)
 
 
 if __name__ == "__main__":
