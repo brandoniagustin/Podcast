@@ -147,24 +147,132 @@ def vol_acciones():
     return tot
 
 
-CEDEARS_NOM = {"AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia", "GOOGL": "Alphabet", "AMZN": "Amazon", "META": "Meta", "TSLA": "Tesla",
+CEDEARS_NOM = {
+    "AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "Nvidia", "GOOGL": "Alphabet", "AMZN": "Amazon", "META": "Meta", "TSLA": "Tesla",
     "AVGO": "Broadcom", "AMD": "AMD", "INTC": "Intel", "MU": "Micron", "ORCL": "Oracle", "IBM": "IBM", "CSCO": "Cisco", "QCOM": "Qualcomm",
-    "TSM": "TSMC", "ASML": "ASML", "ADBE": "Adobe", "CRM": "Salesforce", "NFLX": "Netflix", "PLTR": "Palantir", "UBER": "Uber", "SHOP": "Shopify",
-    "SPOT": "Spotify", "PYPL": "PayPal", "COIN": "Coinbase", "MSTR": "Strategy", "MELI": "Mercado Libre", "GLOB": "Globant", "NU": "Nubank",
-    "DESP": "Despegar", "BABA": "Alibaba", "JD": "JD punto com", "PBR": "Petrobras", "VALE": "Vale", "VIST": "Vista", "XOM": "Exxon", "CVX": "Chevron",
-    "JPM": "JPMorgan", "BAC": "Bank of America", "C": "Citigroup", "GS": "Goldman Sachs", "V": "Visa", "MA": "Mastercard", "BRKB": "Berkshire Hathaway",
-    "KO": "Coca-Cola", "PEP": "Pepsico", "MCD": "McDonald's", "WMT": "Walmart", "COST": "Costco", "NKE": "Nike", "DIS": "Disney", "PFE": "Pfizer",
-    "LLY": "Eli Lilly", "MRNA": "Moderna", "BA": "Boeing", "F": "Ford", "GM": "General Motors", "B": "Barrick", "GOLD": "Barrick", "NEM": "Newmont",
-    "SNDK": "SanDisk", "NBIS": "Nebius", "CRWV": "CoreWeave", "RGTI": "Rigetti", "SATL": "Satellogic", "BB": "BlackBerry", "ARCO": "Arcos Dorados",
-    "OKLO": "Oklo", "ONDS": "Ondas", "TWLO": "Twilio", "HOOD": "Robinhood", "SOFI": "SoFi", "ARM": "Arm", "SMCI": "Super Micro", "JMIA": "Jumia", "NTRA": "Natera", "KEP": "Kepco", "ANF": "Abercrombie", "SNOW": "Snowflake", "ABNB": "Airbnb",
-    "SPY": "el ETF del ese y pe quinientos", "QQQ": "el ETF del Nasdaq", "DIA": "el ETF del Dow Jones", "IWM": "el ETF del Russell dos mil",
-    "EWZ": "el ETF de Brasil", "IBIT": "el ETF de Bitcoin", "ETHA": "el ETF de Ethereum", "GLD": "el ETF de oro", "SLV": "el ETF de plata",
-    "TQQQ": "el ETF apalancado del Nasdaq", "SH": "el ETF inverso del ese y pe", "PSQ": "el ETF inverso del Nasdaq", "VXX": "el ETF de volatilidad",
-    "XLE": "el ETF de energía", "XLF": "el ETF de bancos", "SMH": "el ETF de semiconductores", "EEM": "el ETF de emergentes"}
+    "TSM": "TSMC", "ASML": "ASML", "ADBE": "Adobe", "CRM": "Salesforce", "NFLX": "Netflix", "PLTR": "Palantir", "UBER": "Uber",
+    "SHOP": "Shopify", "SPOT": "Spotify", "PYPL": "PayPal", "COIN": "Coinbase", "MSTR": "Strategy", "MELI": "Mercado Libre",
+    "GLOB": "Globant", "NU": "Nubank", "DESP": "Despegar", "BABA": "Alibaba", "JD": "JD punto com", "ARM": "Arm", "SMCI": "Super Micro",
+    "SNOW": "Snowflake", "ABNB": "Airbnb", "TWLO": "Twilio", "HOOD": "Robinhood", "SOFI": "SoFi", "SNDK": "SanDisk", "NBIS": "Nebius",
+    "CRWV": "CoreWeave", "RGTI": "Rigetti", "SATL": "Satellogic", "BB": "BlackBerry", "ONDS": "Ondas", "OKLO": "Oklo",
+    "ADI": "Analog Devices", "ADP": "ADP", "AI": "C3 punto ai", "ALAB": "Astera Labs", "AMAT": "Applied Materials", "ANET": "Arista",
+    "BIDU": "Baidu", "CRWD": "CrowdStrike", "DELL": "Dell", "DOCU": "DocuSign", "EBAY": "eBay", "ERIC": "Ericsson", "ETSY": "Etsy",
+    "FISV": "Fiserv", "GLW": "Corning", "HPQ": "HP", "IBKR": "Interactive Brokers", "INFY": "Infosys", "KLAC": "KLA",
+    "LRCX": "Lam Research", "MRVL": "Marvell", "MSI": "Motorola Solutions", "NOKA": "Nokia", "NOW": "ServiceNow", "NTES": "NetEase",
+    "PANW": "Palo Alto Networks", "PATH": "UiPath", "PDD": "PDD, la dueña de Temu", "PINS": "Pinterest", "RBLX": "Roblox", "SAP": "SAP",
+    "SE": "Sea Limited", "SKHY": "SK Hynix", "SNAP": "Snap", "SONY": "Sony", "SWKS": "Skyworks", "TCOM": "Trip punto com",
+    "TEAM": "Atlassian", "TEM": "Tempus", "TXN": "Texas Instruments", "UPST": "Upstart", "VRSN": "Verisign", "WDC": "Western Digital",
+    "XYZ": "Block", "YELP": "Yelp", "ZM": "Zoom", "CLS": "Celestica", "STNE": "StoneCo", "PAGS": "PagSeguro", "XP": "XP",
+    "TRIP": "Tripadvisor", "JOYY": "JOYY", "XROX": "Xerox", "IREN": "IREN", "HUT": "Hut ocho", "RIOT": "Riot Platforms", "BMNR": "BitMine",
+    "ASTS": "AST Space Mobile", "RKLB": "Rocket Lab", "SPCE": "Virgin Galactic", "SPCX": "SpaceX", "LAR": "Lithium Argentina",
+    "LAC": "Lithium Americas", "MP": "MP Materials", "TV": "Televisa", "BIOX": "Bioceres", "ADGO": "Adecoagro", "AGRO": "Adecoagro",
+    "CAAP": "Corporación América", "GPRK": "GeoPark", "TGS": "TGS", "TEN": "Tenaris", "TS": "Tenaris", "TXR": "Ternium",
+    "ARCO": "Arcos Dorados", "JMIA": "Jumia", "NIO": "NIO", "XPEV": "XPeng", "MUX": "McEwen", "KEEL": "Keel", "ANT": "Anterix",
+    "PKS": "Posco", "NG": "NovaGold", "NXE": "NexGen", "CCJ": "Cameco", "CEG": "Constellation Energy", "VST": "Vistra",
+    "TLN": "Talen Energy", "GEV": "GE Vernova", "FSLR": "First Solar", "HIMS": "Hims and Hers", "DECK": "Deckers", "RACE": "Ferrari",
+    "STLA": "Stellantis", "TM": "Toyota", "HMC": "Honda", "MBG": "Mercedes-Benz", "BAYN": "Bayer", "PHG": "Philips", "VOD": "Vodafone",
+    "TMUS": "T-Mobile", "T": "AT and T", "VZ": "Verizon", "AMX": "América Móvil", "TIMB": "TIM", "VIV": "Telefónica Brasil",
+    "JPM": "JPMorgan", "BAC": "Bank of America", "C": "Citigroup", "GS": "Goldman Sachs", "MS": "Morgan Stanley", "WFC": "Wells Fargo",
+    "USB": "US Bancorp", "V": "Visa", "MA": "Mastercard", "AXP": "American Express", "BRKB": "Berkshire Hathaway",
+    "SCHW": "Charles Schwab", "BX": "Blackstone", "SPGI": "S and P Global", "BNY": "BNY Mellon", "AIG": "AIG", "MRSH": "Marsh",
+    "EFX": "Equifax", "HSBC": "HSBC", "SAN": "Santander", "BBV": "BBVA", "BCS": "Barclays", "ING": "ING", "LYG": "Lloyds",
+    "MUFG": "Mitsubishi UFJ", "MFG": "Mizuho", "NMR": "Nomura", "KB": "KB Financial", "HDB": "HDFC Bank", "IBN": "ICICI Bank",
+    "ITUB": "Itaú", "BBD": "Bradesco", "BSBR": "Santander Brasil", "AEG": "Aegon", "BBAS3": "Banco do Brasil", "B3SA3": "B3",
+    "O": "Realty Income", "WELL": "Welltower", "PLD": "Prologis", "KO": "Coca-Cola", "PEP": "Pepsico", "MCD": "McDonald's",
+    "WMT": "Walmart", "COST": "Costco", "NKE": "Nike", "DISN": "Disney", "DIS": "Disney", "PG": "Procter and Gamble", "MDLZ": "Mondelez",
+    "HSY": "Hershey", "CL": "Colgate", "KMB": "Kimberly-Clark", "MO": "Altria", "PM": "Philip Morris", "SBUX": "Starbucks",
+    "TGT": "Target", "HD": "Home Depot", "ROST": "Ross", "TJX": "TJX", "URBN": "Urban Outfitters", "ANF": "Abercrombie", "BKNG": "Booking",
+    "CCL": "Carnival", "DAL": "Delta", "UAL": "United Airlines", "AAL": "American Airlines", "LVS": "Las Vegas Sands", "DEO": "Diageo",
+    "UL": "Unilever", "ABEV": "Ambev", "FMX": "Femsa", "KOFM": "Coca-Cola Femsa", "AKO": "Andina", "BAK": "Braskem", "SYY": "Sysco",
+    "CAH": "Cardinal Health", "ORLY": "O'Reilly", "AAP": "Advance Auto Parts", "HOG": "Harley-Davidson", "GT": "Goodyear", "F": "Ford",
+    "GM": "General Motors", "CAR": "Avis", "SHW": "Sherwin-Williams", "GRMN": "Garmin", "PFE": "Pfizer", "LLY": "Eli Lilly",
+    "MRNA": "Moderna", "JNJ": "Johnson and Johnson", "ABBV": "AbbVie", "ABT": "Abbott", "MRK": "Merck", "BMY": "Bristol Myers",
+    "AMGN": "Amgen", "GILD": "Gilead", "BIIB": "Biogen", "VRTX": "Vertex", "REGN": "Regeneron", "AZN": "AstraZeneca", "GSK": "GSK",
+    "NVO": "Novo Nordisk", "NVS": "Novartis", "UNH": "UnitedHealth", "CVS": "CVS", "DHR": "Danaher", "TMO": "Thermo Fisher",
+    "ISRG": "Intuitive Surgical", "MDT": "Medtronic", "NTRA": "Natera", "XOM": "Exxon", "CVX": "Chevron", "COP": "ConocoPhillips",
+    "OXY": "Occidental", "SLB": "Schlumberger", "HAL": "Halliburton", "BKR": "Baker Hughes", "PSX": "Phillips 66", "SHEL": "Shell",
+    "BP": "BP", "TTE": "TotalEnergies", "E": "Eni", "EQNR": "Equinor", "PBR": "Petrobras", "VIST": "Vista", "GLNG": "Golar",
+    "UGP": "Ultrapar", "NEE": "NextEra", "NGG": "National Grid", "VALE": "Vale", "RIO": "Rio Tinto", "BHP": "BHP", "FCX": "Freeport",
+    "SCCO": "Southern Copper", "NEM": "Newmont", "B": "Barrick", "GOLD": "Barrick", "AEM": "Agnico Eagle", "KGC": "Kinross",
+    "GFI": "Gold Fields", "HMY": "Harmony Gold", "PAAS": "Pan American Silver", "HL": "Hecla", "CDE": "Coeur", "NUE": "Nucor",
+    "GGB": "Gerdau", "SID": "CSN", "CX": "Cemex", "MOS": "Mosaic", "DD": "DuPont", "DOW": "Dow", "LIN": "Linde", "ECL": "Ecolab",
+    "IFF": "IFF", "IP": "International Paper", "AVY": "Avery Dennison", "SUZ": "Suzano", "BA": "Boeing", "CAT": "Caterpillar",
+    "DE": "John Deere", "GE": "General Electric", "HON": "Honeywell", "MMM": "tres eme", "LMT": "Lockheed Martin", "RTX": "RTX",
+    "HWM": "Howmet", "JCI": "Johnson Controls", "FDX": "FedEx", "UNP": "Union Pacific", "PCAR": "Paccar", "SNA": "Snap-on",
+    "PBI": "Pitney Bowes", "WBO": "Weatherford", "BNG": "Bunge", "ASR": "Asur", "PAC": "Grupo Aeroportuario del Pacífico", "SBS": "Sabesp",
+    "LND": "BrasilAgro", "TRVV": "Travelers", "ADS": "Adidas", "BSN": "Danone", "BBAX": "BBVA", "BBCA": "Bank Central Asia",
+    "EMBJ": "Embraer", "KEP": "Kepco", "SDA": "SunCar", "IGPT": "el ETF de inteligencia artificial", "PETR3": "Petrobras", "VALE3": "Vale",
+    "ITUB3": "Itaú", "BBDC3": "Bradesco", "ABEV3": "Ambev", "WEGE3": "Weg", "SUZB3": "Suzano", "CSNA3": "CSN", "MGLU3": "Magazine Luiza",
+    "LREN3": "Lojas Renner", "NATU3": "Natura", "PRIO3": "PetroRio", "RDOR3": "Rede D'Or", "RENT3": "Localiza", "EQTL3": "Equatorial",
+    "HAPV3": "Hapvida", "SBSP3": "Sabesp", "TIMS3": "TIM Brasil", "VIVT3": "Vivo", "DJNJ3": "Johnson and Johnson", "BPA11": "BTG Pactual",
+    "SPY": "el ETF del ese y pe quinientos", "IVV": "el ETF del ese y pe quinientos", "QQQ": "el ETF del Nasdaq",
+    "DIA": "el ETF del Dow Jones", "IWM": "el ETF del Russell dos mil", "EWZ": "el ETF de Brasil", "IBIT": "el ETF de Bitcoin",
+    "ETHA": "el ETF de Ethereum", "GLD": "el ETF de oro", "SLV": "el ETF de plata", "TQQQ": "el ETF apalancado del Nasdaq",
+    "QLD": "el ETF apalancado del Nasdaq", "SPXL": "el ETF apalancado del ese y pe", "SSO": "el ETF apalancado del ese y pe",
+    "SH": "el ETF inverso del ese y pe", "PSQ": "el ETF inverso del Nasdaq", "VXX": "el ETF de volatilidad", "XLE": "el ETF de energía",
+    "XLF": "el ETF de bancos", "XLK": "el ETF de tecnología", "XLV": "el ETF de salud", "XLP": "el ETF de consumo básico",
+    "XLY": "el ETF de consumo discrecional", "XLI": "el ETF de industria", "XLB": "el ETF de materiales",
+    "XLU": "el ETF de servicios públicos", "XLRE": "el ETF inmobiliario", "XLC": "el ETF de comunicaciones",
+    "SMH": "el ETF de semiconductores", "EEM": "el ETF de emergentes", "IEMG": "el ETF de emergentes",
+    "EFA": "el ETF de mercados desarrollados", "VEA": "el ETF de mercados desarrollados", "ACWI": "el ETF global", "IWDA": "el ETF global",
+    "EWJ": "el ETF de Japón", "EWY": "el ETF de Corea", "FXI": "el ETF de China", "CQQQ": "el ETF de tecnología china",
+    "INDA": "el ETF de India", "ILF": "el ETF de América Latina", "IEUR": "el ETF de Europa", "ARKK": "el ETF de ARK",
+    "GDX": "el ETF de mineras de oro", "COPX": "el ETF de mineras de cobre", "URA": "el ETF de uranio", "XME": "el ETF de minería",
+    "REMX": "el ETF de tierras raras", "ILIT": "el ETF de litio", "ICLN": "el ETF de energía limpia", "CIBR": "el ETF de ciberseguridad",
+    "ITA": "el ETF de defensa", "IBB": "el ETF de biotecnología", "USO": "el ETF de petróleo", "GSG": "el ETF de materias primas",
+    "DBA": "el ETF agrícola", "DBB": "el ETF de metales industriales", "CORN": "el ETF de maíz", "SOYB": "el ETF de soja",
+    "WEAT": "el ETF de trigo", "IJH": "el ETF de empresas medianas", "VB": "el ETF de empresas chicas", "IVE": "el ETF de acciones value",
+    "IVW": "el ETF de acciones de crecimiento", "VIG": "el ETF de dividendos", "RSP": "el ETF equiponderado del ese y pe",
+    "ESGU": "el ETF ESG", "SPHQ": "el ETF de calidad", "JMOM": "el ETF de momentum", "XSMO": "el ETF de momentum de empresas chicas",
+    "ACN": "Accenture"}
+CEDEARS_ALIAS = {"GOGLB": "GOOGL", "DJN3B": "DJNJ3", "BA.C": "BAC", "BA.CB": "BAC", "B.B": "B"}
+APRENDIDOS = os.path.join(RAIZ, "data", "cedears_nombres.json")   # nombres que el bot fue aprendiendo solo
+
+
+def base_cedear(k):
+    """Ticker base de un CEDEAR: AAPLB, AMD.B o HD..B (otras series en BYMA) se leen como AAPL, AMD y HD."""
+    if k in CEDEARS_ALIAS: return CEDEARS_ALIAS[k]
+    if k in CEDEARS_NOM: return k
+    if "." in k: return k.split(".")[0]
+    if k.endswith("B") and k[:-1] in CEDEARS_NOM: return k[:-1]
+    return k
+
+
+def _aprendidos():
+    try:
+        return json.load(open(APRENDIDOS, encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def _buscar_nombre(t):
+    """Nombre de la empresa en Yahoo Finance, sin la forma societaria (Inc., Corp., Holdings…)."""
+    try:
+        j = S.get("https://query2.finance.yahoo.com/v1/finance/search", params={"q": t, "quotesCount": 3, "newsCount": 0}, timeout=15).json()
+        q = next((x for x in j.get("quotes", []) if (x.get("symbol") or "").upper() == t), None)
+        n = (q or {}).get("shortname") or (q or {}).get("longname")
+    except Exception as e:
+        print("Nombre de", t, e)
+        return None
+    if not n: return None
+    n = re.sub(r"[,.]?\s+(Inc|Incorporated|Corporation|Corp|Co|Company|Holdings?|Group|Ltd|Limited|plc|PLC|N\.?V|S\.?A|SE|AG|ADR|Class [A-Z])\.?$", "", n.strip())
+    n = re.sub(r"[,.]?\s+(Inc|Corp|Holdings?|Ltd|plc)\.?$", "", n).strip(" ,.")
+    return n or None
 
 
 def nom_cedear(k):
-    return CEDEARS_NOM.get(k) or " ".join(k)          # si no hay nombre, se deletrea el ticker
+    """Nombre para leer en voz alta. Si no está en la lista, lo busca, lo guarda y lo usa de ahí en más."""
+    b = base_cedear(k)
+    if b in CEDEARS_NOM: return CEDEARS_NOM[b]
+    ap = _aprendidos()
+    if b not in ap:
+        n = _buscar_nombre(b)
+        if not n: return " ".join(b)          # si no lo encuentra, se deletrea el ticker
+        ap[b] = n
+        os.makedirs(os.path.dirname(APRENDIDOS), exist_ok=True)
+        json.dump(ap, open(APRENDIDOS, "w", encoding="utf-8"), ensure_ascii=False, indent=1, sort_keys=True)
+        print("CEDEAR nuevo aprendido:", b, "→", n)
+    return ap[b]
 
 
 def nom_emisor(e):
