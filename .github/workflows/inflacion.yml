@@ -1,0 +1,42 @@
+name: Datos del INDEC
+
+# Los días que la agenda marca IPC, EMAE o balanza comercial, busca el dato del INDEC apenas se publica (16 h).
+# Varios intentos porque GitHub suele atrasar las corridas; el resto de los días no hace nada.
+on:
+  schedule:
+    - cron: "5 19 * * 1-5"    # 16:05 AR
+    - cron: "20 19 * * 1-5"   # 16:20 AR
+    - cron: "40 19 * * 1-5"   # 16:40 AR
+    - cron: "10 20 * * 1-5"   # 17:10 AR
+  workflow_dispatch:
+
+concurrency:
+  group: inflacion
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  inflacion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests xlrd
+      - name: Inflación (INDEC)
+        continue-on-error: true
+        run: python scripts/inflacion.py ${{ github.event_name == 'workflow_dispatch' && '--siempre' || '' }}
+      - name: Actividad y balanza comercial (INDEC)
+        continue-on-error: true
+        run: python scripts/indec.py ${{ github.event_name == 'workflow_dispatch' && '--siempre' || '' }}
+      - name: Publicar
+        run: |
+          git config user.name "podcast-bot"
+          git config user.email "podcast-bot@users.noreply.github.com"
+          git add data/inflacion.json data/indec.json
+          if git diff --cached --quiet; then echo "Sin dato nuevo"; exit 0; fi
+          git commit -m "Datos INDEC $(TZ=America/Argentina/Buenos_Aires date +%F)"
+          git pull --rebase -q && git push
