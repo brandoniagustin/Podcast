@@ -1,7 +1,48 @@
 {
- "fuente": "Calendario de difusión del INDEC (2do semestre 2026 y 1er semestre 2027)",
+ "fuente": "Calendario de difusión del INDEC",
  "hora": "16 h",
+ "actualizado": "2026-12-23",
  "datos": [
+  {
+   "fecha": "2026-12-09",
+   "dato": "Producción industrial (IPI)",
+   "periodo": "octubre"
+  },
+  {
+   "fecha": "2026-12-15",
+   "dato": "Inflación de noviembre (IPC)",
+   "periodo": ""
+  },
+  {
+   "fecha": "2026-12-16",
+   "dato": "PBI (informe de avance)",
+   "periodo": "3er trimestre"
+  },
+  {
+   "fecha": "2026-12-16",
+   "dato": "Índice de salarios",
+   "periodo": "octubre"
+  },
+  {
+   "fecha": "2026-12-18",
+   "dato": "Balanza comercial",
+   "periodo": "noviembre"
+  },
+  {
+   "fecha": "2026-12-18",
+   "dato": "Desempleo (mercado de trabajo)",
+   "periodo": "3er trimestre"
+  },
+  {
+   "fecha": "2026-12-21",
+   "dato": "Actividad económica (EMAE)",
+   "periodo": "octubre"
+  },
+  {
+   "fecha": "2026-12-22",
+   "dato": "Balanza de pagos",
+   "periodo": "3er trimestre"
+  },
   {
    "fecha": "2026-12-23",
    "dato": "Distribución del ingreso (EPH)",
@@ -53,6 +94,11 @@
    "periodo": "enero"
   },
   {
+   "fecha": "2027-02-19",
+   "dato": "Distribución del ingreso (EPH)",
+   "periodo": ""
+  },
+  {
    "fecha": "2027-02-23",
    "dato": "Actividad económica (EMAE)",
    "periodo": "diciembre"
@@ -75,12 +121,12 @@
   {
    "fecha": "2027-03-18",
    "dato": "Desempleo (mercado de trabajo)",
-   "periodo": "4to trimestre 2026"
+   "periodo": "4to trimestre"
   },
   {
    "fecha": "2027-03-18",
    "dato": "PBI (informe de avance)",
-   "periodo": "4to trimestre 2026"
+   "periodo": "4to trimestre"
   },
   {
    "fecha": "2027-03-19",
@@ -89,18 +135,23 @@
   },
   {
    "fecha": "2027-03-23",
-   "dato": "Balanza de pagos",
-   "periodo": "4to trimestre 2026"
-  },
-  {
-   "fecha": "2027-03-23",
    "dato": "Actividad económica (EMAE)",
    "periodo": "enero"
   },
   {
+   "fecha": "2027-03-23",
+   "dato": "Balanza de pagos",
+   "periodo": "4to trimestre"
+  },
+  {
    "fecha": "2027-03-31",
    "dato": "Pobreza e indigencia",
-   "periodo": "2do semestre 2026"
+   "periodo": "2do semestre"
+  },
+  {
+   "fecha": "2027-04-08",
+   "dato": "Distribución del ingreso (EPH)",
+   "periodo": "4to trimestre"
   },
   {
    "fecha": "2027-04-09",
@@ -191,6 +242,11 @@
    "fecha": "2027-06-29",
    "dato": "Actividad económica (EMAE)",
    "periodo": "abril"
+  },
+  {
+   "fecha": "2027-06-29",
+   "dato": "Distribución del ingreso (EPH)",
+   "periodo": "1er trimestre"
   }
  ]
 }
