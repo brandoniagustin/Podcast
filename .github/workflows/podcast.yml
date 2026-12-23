@@ -39,6 +39,9 @@ jobs:
       - name: Actividad y balanza comercial (INDEC)
         continue-on-error: true
         run: python scripts/indec.py
+      - name: Respaldo de tasas (plazo fijo y FCI)
+        continue-on-error: true
+        run: python scripts/respaldo.py
       - name: Armar y grabar el episodio
         run: python scripts/podcast.py ${{ inputs.forzar && '--forzar' || '' }}
       - name: Publicar
