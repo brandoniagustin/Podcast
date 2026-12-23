@@ -290,6 +290,56 @@ def nom_emisor(e):
     return " ".join(out)
 
 
+HABLADO = {"Producción industrial (IPI)": "la producción industrial", "Balanza comercial": "la balanza comercial",
+           "Índice de salarios": "el índice de salarios", "Actividad económica (EMAE)": "el estimador de actividad económica",
+           "Desempleo (mercado de trabajo)": "el desempleo", "PBI (informe de avance)": "el avance del PBI",
+           "Balanza de pagos": "la balanza de pagos", "Pobreza e indigencia": "la pobreza y la indigencia",
+           "Distribución del ingreso (EPH)": "la distribución del ingreso"}
+
+
+def dato_hablado(x):
+    """{'dato': 'Balanza comercial', 'periodo': 'noviembre'} -> 'la balanza comercial de noviembre'."""
+    nom = HABLADO.get(x.get("dato"), re.sub(r"\s*\(.*?\)", "", x.get("dato", "")).lower())
+    per = (x.get("periodo") or "").strip()
+    for a, b in (("1er", "primer"), ("2do", "segundo"), ("3er", "tercer"), ("4to", "cuarto")):
+        per = per.replace(a, b)
+    per = re.sub(r" (\d{4})$", r" de \1", per)
+    if not per: return nom
+    return nom + (f" del {per}" if ("trimestre" in per or "semestre" in per) else f" de {per}")
+
+
+def indec_con_numeros(dia, hoy_indec, datos):
+    """Frases con el número para los datos del INDEC que salieron hoy y que el bot ya leyó (data/indec.json)."""
+    out = {}
+    try:
+        D = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "indec.json"), encoding="utf-8"))
+    except Exception:
+        return out
+    meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+    hay = lambda k: any(k in x.get("dato", "") for x in hoy_indec)
+    sube = lambda v: "creció" if v > 0 else "cayó"
+    e = D.get("emae") or {}
+    if hay("EMAE") and e.get("publicado") == dia:
+        mes = meses[int(e["periodo"][5:7]) - 1]
+        t = f"La actividad económica de {mes} {sube(e['ia'])} {dec(e['ia'], 1)} por ciento interanual, según el EMAE del INDEC"
+        mm = e.get("mm")
+        if mm is not None:
+            t += (", y quedó estable contra el mes anterior" if abs(mm) < 0.05 else
+                  f", y {'subió' if mm > 0 else 'bajó'} {dec(mm, 1)} por ciento contra el mes anterior, sin estacionalidad")
+        out["EMAE"] = t + "."
+        datos.setdefault("post", []).append(f"🏭 EMAE {mes}: {e['ia']:+.1f}".replace(".", ",") + "% i.a.")
+    c = D.get("ica") or {}
+    if hay("Balanza comercial") and c.get("publicado") == dia:
+        mes = meses[int(c["periodo"][5:7]) - 1]
+        sal = c["saldo"]
+        t = (f"La balanza comercial de {mes} dejó un {'superávit' if sal >= 0 else 'déficit'} de {millones(abs(sal))} de dólares: "
+             f"las exportaciones sumaron {millones(c['expo'])}, {dec(c['expo_ia'], 1)} por ciento {'más' if c['expo_ia'] >= 0 else 'menos'} que un año atrás, "
+             f"y las importaciones {millones(c['impo'])}, {dec(c['impo_ia'], 1)} por ciento {'más' if c['impo_ia'] >= 0 else 'menos'}.")
+        out["Balanza comercial"] = t
+        datos.setdefault("post", []).append(f"🚢 Balanza {mes}: US$ {ar(sal, 0)} M")
+    return out
+
+
 def lista_txt(xs):
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " y " + xs[-1]
 
@@ -449,7 +499,7 @@ def guion():
         ipc = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "inflacion.json"), encoding="utf-8"))
         if ipc.get("publicado") == dia and ipc.get("mensual") is not None:
             mes = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"][int(ipc["periodo"][5:7]) - 1]
-            t = f"El dato del día: el INDEC informó que la inflación de {mes} fue de {dec(ipc['mensual'], 1)} por ciento"
+            t = f"El dato del día: hoy el INDEC dio a conocer la inflación de {mes}, que fue de {dec(ipc['mensual'], 1)} por ciento"
             if ipc.get("interanual") is not None: t += f", con una interanual de {dec(ipc['interanual'], 1)} por ciento"
             if ipc.get("nucleo") is not None: t += f". La núcleo marcó {dec(ipc['nucleo'], 1)}"
             partes.append(t + ".")
@@ -459,6 +509,20 @@ def guion():
             datos.setdefault("post", []).append(f"📈 Inflación de {mes}: {ar(ipc['mensual'], 1)}%")
     except Exception as e:
         print("Inflación:", e)
+
+    # --- los demás datos del INDEC que salen hoy (solo se nombran el mismo día)
+    try:
+        ag = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "agenda.json"), encoding="utf-8"))
+        hoy_indec = [x for x in ag.get("datos") or [] if x.get("fecha") == dia and "IPC" not in x.get("dato", "")]
+        cifras = indec_con_numeros(dia, hoy_indec, datos)     # EMAE y balanza, con el número
+        for t in cifras.values():
+            partes.append(t)
+        resto = [x for x in hoy_indec if not any(k in x.get("dato", "") for k in cifras)]
+        if resto:
+            partes.append(("Además, hoy" if cifras or any("inflación" in p_ for p_ in partes[-1:]) else "Hoy")
+                          + " el INDEC publicó " + lista_txt([dato_hablado(x) for x in resto]) + ".")
+    except Exception as e:
+        print("Agenda de hoy:", e)
 
     # --- dólar: MEP, CCL y canje con AL30 (cierre del día), y Banco Nación
     serie = repo("dolar-mep-ccl/main/data/series.json") or []
@@ -723,6 +787,21 @@ def guion():
                 f, tna = max(mm, key=lambda x: x[1])
                 t += f" El money market que mejor rindió en el mes es {f}, con una tasa nominal anual de {dec(tna)} por ciento."
         partes.append(t)
+
+    # --- aviso: si el próximo día hábil el INDEC publica la inflación (agenda que baja scripts/agenda.py)
+    try:
+        ag = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "agenda.json"), encoding="utf-8"))
+        d0 = date.fromisoformat(dia)
+        for x in ag.get("datos") or []:
+            if "IPC" not in x.get("dato", ""): continue
+            dif = (date.fromisoformat(x["fecha"]) - d0).days
+            cuando_ipc = "Mañana" if dif == 1 else "El lunes" if (d0.weekday() == 4 and dif == 3) else None
+            if cuando_ipc:
+                m = re.search(r"Inflación de (\w+)", x["dato"])
+                partes.append(f"Para agendar: {cuando_ipc.lower()} a las 16 horas el INDEC da a conocer la inflación{' de ' + m.group(1) if m else ''}.")
+                break
+    except Exception as e:
+        print("Agenda:", e)
 
     partes.append("Eso es todo por hoy. Todos los datos, en mercado contado punto com punto ar. "
                   "La información es de carácter informativo y no constituye una recomendación de inversión. "
