@@ -83,7 +83,7 @@ def cierre_guardado():
 
 def cauciones(dia):
     """Caución más corta operada en pesos y en dólares (BYMA). Si hoy no hubo rueda, usa la foto del último cierre.
-    Devuelve {"ARS": (días, tasa), "USD": (días, tasa)}."""
+    Devuelve {"ARS": (días, promedio, cierre), "USD": (días, promedio, cierre)}: promedio ponderado por monto (VWAP) y último operado."""
     from datetime import date as _d
     L = [x for x in byma_lista("cauciones", True, False, False)
          if (x.get("volumeAmount") or 0) > 0 and (x.get("daysToMaturity") or 0) > 0]
@@ -97,10 +97,11 @@ def cauciones(dia):
         if not c: continue
         x = min(c, key=lambda x: x["maturityDate"])
         dd = (_d.fromisoformat(x["maturityDate"][:10]) - _d.fromisoformat(base[:10])).days
-        v = x.get("closingPrice") or x.get("vwap")
-        if (mon == "ARS" and v < 2) or (mon == "USD" and v < 0.2):   # BYMA a veces informa la tasa como fracción (0,215 = 21,5%)
-            v *= 100
-        if dd > 0: out[mon] = (dd, v)
+        def pct(t):   # BYMA a veces informa la tasa como fracción (0,215 = 21,5%)
+            return t * 100 if (mon == "ARS" and t < 2) or (mon == "USD" and t < 0.2) else t
+        v = pct(x.get("vwap") or x.get("closingPrice"))
+        c = pct(x.get("closingPrice") or x.get("vwap"))
+        if dd > 0: out[mon] = (dd, v, c)
     return out
 
 
@@ -443,6 +444,22 @@ def guion():
 
     partes.append(f"Buenas tardes. Esto es Mercado Contado, el resumen de mercados de arroba brandoniagustin, con el cierre del {fecha_txt(dia)}.")
 
+    # --- inflación: solo el día que la publica el INDEC (data/inflacion.json lo deja scripts/inflacion.py)
+    try:
+        ipc = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "inflacion.json"), encoding="utf-8"))
+        if ipc.get("publicado") == dia and ipc.get("mensual") is not None:
+            mes = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"][int(ipc["periodo"][5:7]) - 1]
+            t = f"El dato del día: el INDEC informó que la inflación de {mes} fue de {dec(ipc['mensual'], 1)} por ciento"
+            if ipc.get("interanual") is not None: t += f", con una interanual de {dec(ipc['interanual'], 1)} por ciento"
+            if ipc.get("nucleo") is not None: t += f". La núcleo marcó {dec(ipc['nucleo'], 1)}"
+            partes.append(t + ".")
+            datos.setdefault("placa", {})["inflacion"] = (f"Inflación de {mes} · INDEC", ar(ipc["mensual"], 1) + "%",
+                f"Interanual {ar(ipc['interanual'], 1)}%" if ipc.get("interanual") is not None else None, None,
+                f"Núcleo {ar(ipc['nucleo'], 1)}%" if ipc.get("nucleo") is not None else None)
+            datos.setdefault("post", []).append(f"📈 Inflación de {mes}: {ar(ipc['mensual'], 1)}%")
+    except Exception as e:
+        print("Inflación:", e)
+
     # --- dólar: MEP, CCL y canje con AL30 (cierre del día), y Banco Nación
     serie = repo("dolar-mep-ccl/main/data/series.json") or []
     calc = lambda r: (r["al30"] / r["al30d"], r["al30"] / r["al30c"]) if r and r.get("al30") and r.get("al30d") and r.get("al30c") else None
@@ -598,9 +615,11 @@ def guion():
         d = u - a
         datos.setdefault("post", []).append(f"📜 Riesgo país: {u:.0f} pb")
         prelim = rp[-1]["fecha"][:10] > ult_rp
+        fr = rp[-1]["fecha"][:10]
         datos.setdefault("placa", {})["riesgo"] = ("Riesgo país", f"{u:.0f} pb", f"{abs(d):.0f} pb" if d else "sin cambios",
-            (d > 0, d < 0) if d else None, "Preliminar" if prelim else None)
-        t = f"En renta fija, el riesgo país {'bajó' if d < 0 else 'subió' if d > 0 else 'se mantuvo en'}" + (f" {n(abs(d), 'm')} puntos básicos, a {n(u, 'm')} puntos." if d else f" {n(u, 'm')} puntos.")
+            (d > 0, d < 0) if d else None, ("Preliminar" if prelim else "") + ("" if fr == dia else f"{' · ' if prelim else ''}al {fr[8:10]}/{fr[5:7]}") or None)
+        cuando_rp = "" if fr == dia else f" {cuando(fr)}"   # si todavía no hay dato de hoy, se aclara de qué día es
+        t = f"En renta fija, el riesgo país {'bajó' if d < 0 else 'subió' if d > 0 else 'se mantuvo en'}" + (f" {n(abs(d), 'm')} puntos básicos{cuando_rp}, a {n(u, 'm')} puntos." if d else f" {n(u, 'm')} puntos{cuando_rp}.")
     precios = byma_bonos(["GD30D", "GD35D"])
     liq = liquidacion()
     tirs = [(k, tir_bono(k, precios[s], liq)) for s, k in (("GD30D", "30"), ("GD35D", "35")) if precios.get(s)]
@@ -614,14 +633,16 @@ def guion():
     cau = cauciones(dia)
     t = ""
     if "ARS" in cau:
-        dd, v = cau["ARS"]
-        t = f"En tasas, la caución en pesos a {n(dd, 'm')} {'día' if dd == 1 else 'días'} cerró en {dec(v)} por ciento nominal anual"
+        dd, v, c = cau["ARS"]
+        t = f"En tasas, la caución en pesos a {n(dd, 'm')} {'día' if dd == 1 else 'días'} promedió {dec(v, 1)} por ciento nominal anual"
+        if abs(c - v) >= 1.5:   # si el último operado se alejó del promedio, se aclara
+            t += f", aunque cerró en {dec(c, 1)}"
         if "USD" in cau:
-            dd2, v2 = cau["USD"]
-            t += f" y la de dólares, en {dec(v2)} por ciento" + ("" if dd2 == dd else f" a {n(dd2, 'm')} {'día' if dd2 == 1 else 'días'}")
+            dd2, v2, _ = cau["USD"]
+            t += f"; la de dólares promedió {dec(v2)} por ciento" + ("" if dd2 == dd else f" a {n(dd2, 'm')} {'día' if dd2 == 1 else 'días'}")
         t += "."
-        datos.setdefault("placa", {})["caucion"] = (f"Caución {dd} {'día' if dd == 1 else 'días'}", ar(v) + "%", "TNA en pesos", None,
-            f"En dólares {ar(cau['USD'][1])}%" if "USD" in cau else None)
+        datos.setdefault("placa", {})["caucion"] = (f"Caución {dd} {'día' if dd == 1 else 'días'} · promedio", ar(v) + "%", f"Cierre {ar(c)}%", None,
+            f"En dólares {ar(cau['USD'][1])}% promedio" if "USD" in cau else None)
     if tamar:
         t += (" La" if t else "En tasas, la") + f" TAMAR de bancos privados se ubicó en {dec(tamar[-1][1])} por ciento"
         t += f", mientras que el plazo fijo para personas paga {dec(pf[-1][1])} por ciento." if pf else "."

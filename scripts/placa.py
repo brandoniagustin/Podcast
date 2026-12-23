@@ -9,7 +9,7 @@ W, H = 1080, 1920
 BG1, BG2 = (11, 15, 20), (21, 27, 35)
 GOLD, CEL, WHITE, MUT, GREEN = (214, 168, 75), (116, 172, 223), (236, 240, 245), (139, 151, 166), (29, 185, 84)
 UP, DN, CARD, LINE, OSC = (52, 199, 89), (239, 83, 80), (19, 25, 33), (40, 49, 61), (11, 18, 32)
-ORDEN = ["mep", "ccl", "a3500", "futuro", "merval", "riesgo", "bcra", "caucion"]
+ORDEN = ["inflacion", "mep", "ccl", "a3500", "futuro", "merval", "riesgo", "bcra", "caucion"]
 GUARDAR = 30   # placas que quedan en el repo
 
 
@@ -84,7 +84,10 @@ def tarjeta(d, x, y, gw, gh, lab, val, var=None, up=None, sub=None):
 
 def generar(dia, fecha_txt, tarjetas):
     """tarjetas: {clave: (etiqueta, valor, variación, up, aclaración)}. Devuelve la ruta de la placa o None."""
-    items = [tarjetas[k] for k in ORDEN if k in tarjetas]
+    claves = [k for k in ORDEN if k in tarjetas]
+    if len(claves) > 8 and "futuro" in claves:   # entran 8: el día de la inflación sale el futuro
+        claves.remove("futuro")
+    items = [tarjetas[k] for k in claves[:8]]
     if len(items) < 4:
         print("Placa: pocos datos, no se genera")
         return None
@@ -117,10 +120,9 @@ def generar(dia, fecha_txt, tarjetas):
     d.rounded_rectangle([tx, y + 112, tx + pw, y + 170], 29, fill=GREEN)
     spoti(d, tx + 36, y + 141, 20, OSC, GREEN); d.text((tx + 68, y + 124), t, font=fu, fill=OSC)
     # link y fuentes
-    fu = f("Inter-Bold.otf", 40); url = "mercadocontado.com.ar"; uw = d.textlength(url, font=fu)
-    d.rounded_rectangle([(W - uw) / 2 - 38, 1745, (W + uw) / 2 + 38, 1825], 40, fill=GOLD)
-    d.text(((W - uw) / 2, 1762), url, font=fu, fill=OSC)
-    centro(d, 1855, "Información pública de BYMA, A3 y BCRA · No es recomendación de inversión", f("Inter-Medium.otf", 22), MUT)
+    # el espacio entre el podcast y el link queda libre para el sticker de enlace de Instagram
+    centro(d, 1820, "mercadocontado.com.ar", f("Inter-SemiBold.otf", 32), CEL)
+    centro(d, 1866, "Información pública de BYMA, A3 y BCRA · No es recomendación de inversión", f("Inter-Medium.otf", 22), MUT)
     carpeta = os.path.join(RAIZ, "historias")
     os.makedirs(carpeta, exist_ok=True)
     ruta = os.path.join(carpeta, f"{dia}.jpg")
