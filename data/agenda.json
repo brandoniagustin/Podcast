@@ -1,0 +1,196 @@
+{
+ "fuente": "Calendario de difusión del INDEC (2do semestre 2026 y 1er semestre 2027)",
+ "hora": "16 h",
+ "datos": [
+  {
+   "fecha": "2026-12-23",
+   "dato": "Distribución del ingreso (EPH)",
+   "periodo": "3er trimestre"
+  },
+  {
+   "fecha": "2027-01-08",
+   "dato": "Producción industrial (IPI)",
+   "periodo": "noviembre"
+  },
+  {
+   "fecha": "2027-01-14",
+   "dato": "Inflación de diciembre (IPC)",
+   "periodo": ""
+  },
+  {
+   "fecha": "2027-01-20",
+   "dato": "Balanza comercial",
+   "periodo": "diciembre"
+  },
+  {
+   "fecha": "2027-01-20",
+   "dato": "Índice de salarios",
+   "periodo": "noviembre"
+  },
+  {
+   "fecha": "2027-01-21",
+   "dato": "Actividad económica (EMAE)",
+   "periodo": "noviembre"
+  },
+  {
+   "fecha": "2027-02-05",
+   "dato": "Producción industrial (IPI)",
+   "periodo": "diciembre"
+  },
+  {
+   "fecha": "2027-02-12",
+   "dato": "Inflación de enero (IPC)",
+   "periodo": ""
+  },
+  {
+   "fecha": "2027-02-17",
+   "dato": "Índice de salarios",
+   "periodo": "diciembre"
+  },
+  {
+   "fecha": "2027-02-19",
+   "dato": "Balanza comercial",
+   "periodo": "enero"
+  },
+  {
+   "fecha": "2027-02-23",
+   "dato": "Actividad económica (EMAE)",
+   "periodo": "diciembre"
+  },
+  {
+   "fecha": "2027-03-09",
+   "dato": "Producción industrial (IPI)",
+   "periodo": "enero"
+  },
+  {
+   "fecha": "2027-03-12",
+   "dato": "Inflación de febrero (IPC)",
+   "periodo": ""
+  },
+  {
+   "fecha": "2027-03-16",
+   "dato": "Índice de salarios",
+   "periodo": "enero"
+  },
+  {
+   "fecha": "2027-03-18",
+   "dato": "Desempleo (mercado de trabajo)",
+   "periodo": "4to trimestre 2026"
+  },
+  {
+   "fecha": "2027-03-18",
+   "dato": "PBI (informe de avance)",
+   "periodo": "4to trimestre 2026"
+  },
+  {
+   "fecha": "2027-03-19",
+   "dato": "Balanza comercial",
+   "periodo": "febrero"
+  },
+  {
+   "fecha": "2027-03-23",
+   "dato": "Balanza de pagos",
+   "periodo": "4to trimestre 2026"
+  },
+  {
+   "fecha": "2027-03-23",
+   "dato": "Actividad económica (EMAE)",
+   "periodo": "enero"
+  },
+  {
+   "fecha": "2027-03-31",
+   "dato": "Pobreza e indigencia",
+   "periodo": "2do semestre 2026"
+  },
+  {
+   "fecha": "2027-04-09",
+   "dato": "Producción industrial (IPI)",
+   "periodo": "febrero"
+  },
+  {
+   "fecha": "2027-04-15",
+   "dato": "Inflación de marzo (IPC)",
+   "periodo": ""
+  },
+  {
+   "fecha": "2027-04-16",
+   "dato": "Índice de salarios",
+   "periodo": "febrero"
+  },
+  {
+   "fecha": "2027-04-20",
+   "dato": "Balanza comercial",
+   "periodo": "marzo"
+  },
+  {
+   "fecha": "2027-04-22",
+   "dato": "Actividad económica (EMAE)",
+   "periodo": "febrero"
+  },
+  {
+   "fecha": "2027-05-07",
+   "dato": "Producción industrial (IPI)",
+   "periodo": "marzo"
+  },
+  {
+   "fecha": "2027-05-13",
+   "dato": "Inflación de abril (IPC)",
+   "periodo": ""
+  },
+  {
+   "fecha": "2027-05-18",
+   "dato": "Índice de salarios",
+   "periodo": "marzo"
+  },
+  {
+   "fecha": "2027-05-19",
+   "dato": "Balanza comercial",
+   "periodo": "abril"
+  },
+  {
+   "fecha": "2027-05-20",
+   "dato": "Actividad económica (EMAE)",
+   "periodo": "marzo"
+  },
+  {
+   "fecha": "2027-06-09",
+   "dato": "Producción industrial (IPI)",
+   "periodo": "abril"
+  },
+  {
+   "fecha": "2027-06-11",
+   "dato": "Inflación de mayo (IPC)",
+   "periodo": ""
+  },
+  {
+   "fecha": "2027-06-18",
+   "dato": "Índice de salarios",
+   "periodo": "abril"
+  },
+  {
+   "fecha": "2027-06-22",
+   "dato": "Balanza comercial",
+   "periodo": "mayo"
+  },
+  {
+   "fecha": "2027-06-22",
+   "dato": "PBI (informe de avance)",
+   "periodo": "1er trimestre"
+  },
+  {
+   "fecha": "2027-06-24",
+   "dato": "Desempleo (mercado de trabajo)",
+   "periodo": "1er trimestre"
+  },
+  {
+   "fecha": "2027-06-25",
+   "dato": "Balanza de pagos",
+   "periodo": "1er trimestre"
+  },
+  {
+   "fecha": "2027-06-29",
+   "dato": "Actividad económica (EMAE)",
+   "periodo": "abril"
+  }
+ ]
+}
