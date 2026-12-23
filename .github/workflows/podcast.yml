@@ -28,8 +28,14 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependencias
         run: |
-          pip install -q edge-tts num2words numpy requests pillow
+          pip install -q edge-tts num2words numpy requests pillow pypdf
           which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Agenda económica (calendario del INDEC)
+        continue-on-error: true
+        run: python scripts/agenda.py
+      - name: Inflación (INDEC)
+        continue-on-error: true
+        run: python scripts/inflacion.py --siempre
       - name: Armar y grabar el episodio
         run: python scripts/podcast.py ${{ inputs.forzar && '--forzar' || '' }}
       - name: Publicar
