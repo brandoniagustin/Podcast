@@ -696,7 +696,7 @@ def guion():
         datos.setdefault("placa", {})["riesgo"] = ("Riesgo país", f"{u:.0f} pb", f"{abs(d):.0f} pb" if d else "sin cambios",
             (d > 0, d < 0) if d else None, ("Preliminar" if prelim else "") + ("" if fr == dia else f"{' · ' if prelim else ''}al {fr[8:10]}/{fr[5:7]}") or None)
         cuando_rp = "" if fr == dia else f" {cuando(fr)}"   # si todavía no hay dato de hoy, se aclara de qué día es
-        t = f"En renta fija, el riesgo país {'bajó' if d < 0 else 'subió' if d > 0 else 'se mantuvo en'}" + (f" {n(abs(d), 'm')} puntos básicos{cuando_rp}, a {n(u, 'm')} puntos." if d else f" {n(u, 'm')} puntos{cuando_rp}.")
+        t = f"En renta fija, el riesgo país {'bajó' if d < 0 else 'subió' if d > 0 else 'se mantuvo en'}" + ((" un punto básico" if abs(d) == 1 else f" {n(abs(d), 'm')} puntos básicos") + f"{cuando_rp}, a {n(u, 'm')} puntos." if d else f" {n(u, 'm')} puntos{cuando_rp}.")
     precios = byma_bonos(["GD30D", "GD35D"])
     liq = liquidacion()
     tirs = [(k, tir_bono(k, precios[s], liq)) for s, k in (("GD30D", "30"), ("GD35D", "35")) if precios.get(s)]
@@ -906,7 +906,7 @@ def cortina(ruta_ap, ruta_ci):
 
 
 # Cómo tiene que sonar cada sigla (solo para la voz; el guion escrito queda igual)
-PRONUNCIA = {r"\bMEP\b": "mep", r"\bEdenor\b": "Edenór", r"\bCEDEARs?\b": "cedears", r"\bYPFD?\b": "i pe efe", r"\bSupervielle\b": "Superviele"}
+PRONUNCIA = {r"\bMEP\b": "mep", r"\bEdenor\b": "Edenór", r"\bCEDEARs?\b": "cedears", r"\bYPFD?\b": "i pe efe", r"\bSupervielle\b": "Superviele", r"\bBYMA\b": "Bima"}
 
 
 async def locutar(texto, ruta):
