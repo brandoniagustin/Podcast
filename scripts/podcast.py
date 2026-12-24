@@ -88,9 +88,15 @@ def cauciones(dia):
     L = [x for x in byma_lista("cauciones", True, False, False)
          if (x.get("volumeAmount") or 0) > 0 and (x.get("daysToMaturity") or 0) > 0]
     base = dia
+    F = cierre_guardado()
     if not L:
-        F = cierre_guardado()
         L, base = F.get("cauciones") or [], F.get("fecha") or dia
+    elif F.get("fecha", dia)[:10] < dia[:10]:   # BYMA a veces sigue mostrando la rueda anterior: si es idéntica a la foto guardada, hoy no hubo caución
+        clave = lambda xs: sorted((x.get("symbol"), x.get("vwap"), x.get("volumeAmount")) for x in xs)
+        if clave(L) == clave(F.get("cauciones") or []):
+            L, base = F.get("cauciones") or [], F.get("fecha")
+    if base[:10] != dia[:10]:   # sin caución hoy (24/12, 31/12 o feriado): no se repite la tasa de la rueda anterior
+        print("Cauciones: hoy no operaron, no se informan."); return {}
     out = {}
     for mon in ("ARS", "USD"):
         c = [x for x in L if x.get("denominationCcy") == mon and (x.get("closingPrice") or x.get("vwap") or 0) > 0 and x.get("maturityDate")]
