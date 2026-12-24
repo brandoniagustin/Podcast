@@ -805,8 +805,28 @@ def guion():
 
     partes.append("Eso es todo por hoy. Todos los datos, en mercado contado punto com punto ar. "
                   "La información es de carácter informativo y no constituye una recomendación de inversión. "
-                  + ("Que tengas un muy buen fin de semana." if date.fromisoformat(dia).weekday() == 4 else "Nos escuchamos mañana."))
+                  + despedida(dia))
     return "\n\n".join(partes), datos
+
+
+# Días sin rueda que no son fin de semana (feriados fijos y jornadas sin negociación de BYMA)
+SIN_RUEDA = {"01-01", "03-24", "04-02", "05-01", "05-25", "06-20", "07-09", "12-08", "12-25", "12-31"}
+SALUDOS = {"12-24": "¡Feliz Nochebuena y feliz Navidad!", "12-30": "¡Feliz año nuevo!"}
+
+def despedida(dia):
+    """Saludo de cierre: avisa cuándo sale el próximo episodio y suma el saludo de las fiestas."""
+    d = date.fromisoformat(dia)
+    prox = d + timedelta(days=1)
+    while prox.weekday() >= 5 or prox.strftime("%m-%d") in SIN_RUEDA:
+        prox += timedelta(days=1)
+    saludo = SALUDOS.get(d.strftime("%m-%d"), "")
+    if (prox - d).days == 1:
+        cuando = "Nos escuchamos mañana."
+    elif d.weekday() == 4 and (prox - d).days == 3:
+        cuando = "Que tengas un muy buen fin de semana."
+    else:
+        cuando = f"Nos escuchamos el {DIAS[prox.weekday()]} {num2words(prox.day, lang='es')}."
+    return (saludo + " " + cuando).strip()
 
 
 # ------------------------------------------------------------ audio
@@ -873,7 +893,7 @@ def cortina(ruta_ap, ruta_ci):
 
 
 # Cómo tiene que sonar cada sigla (solo para la voz; el guion escrito queda igual)
-PRONUNCIA = {r"\bMEP\b": "mep", r"\bEdenor\b": "Edenór", r"\bCEDEARs?\b": "cedears", r"\bYPFD?\b": "i pe efe"}
+PRONUNCIA = {r"\bMEP\b": "mep", r"\bEdenor\b": "Edenór", r"\bCEDEARs?\b": "cedears", r"\bYPFD?\b": "i pe efe", r"\bSupervielle\b": "Superviele"}
 
 
 async def locutar(texto, ruta):
