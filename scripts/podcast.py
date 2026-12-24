@@ -533,6 +533,13 @@ def guion():
     # --- dólar: MEP, CCL y canje con AL30 (cierre del día), y Banco Nación
     serie = repo("dolar-mep-ccl/main/data/series.json") or []
     calc = lambda r: (r["al30"] / r["al30d"], r["al30"] / r["al30c"]) if r and r.get("al30") and r.get("al30d") and r.get("al30c") else None
+    if serie and serie[-1].get("fecha") != dia:   # el bot del dólar guarda el cierre a la noche: si el podcast sale antes (24/12), se toma el AL30 de BYMA de hoy
+        px = byma_bonos({"AL30", "AL30D", "AL30C"})
+        hoy_ = {"fecha": dia, "al30": px.get("AL30"), "al30d": px.get("AL30D"), "al30c": px.get("AL30C")}
+        if calc(hoy_) and any(hoy_[k] != serie[-1].get(k) for k in ("al30", "al30d", "al30c")):
+            serie = serie + [hoy_]
+        else:
+            print("Dólar: sin cierre de hoy, no se informa."); serie = []
     if len(serie) >= 2 and calc(serie[-1]):
         (mep, ccl), prev = calc(serie[-1]), calc(serie[-2])
         t = f"Arrancamos por el dólar. El MEP cerró en {pesos(mep)}"
