@@ -549,7 +549,7 @@ def guion():
     # --- mayorista y volumen
     a3500 = repo("Spot-Futuros/main/data/a3500_diario.json") or []
     vol = repo("Spot-Futuros/main/data/volumen_a3.json") or []
-    if len(a3500) >= 2:
+    if len(a3500) >= 2 and a3500[-1].get("fecha") == dia:     # solo el A3500 de hoy (si todavía no salió, no se dice el de ayer)
         a, b = a3500[-1]["a3500"], a3500[-2]["a3500"]
         t = f"En el mercado mayorista, el tipo de cambio de referencia cerró en {pesos(a)}, con {variacion((a / b - 1) * 100)}."
         if vol and vol[-1].get("fecha") == dia:
@@ -560,7 +560,7 @@ def guion():
     try:   # primer futuro de dólar de A3 (solo para la placa del cierre)
         hist = repo("Spot-Futuros/main/data/historico.json") or []
         fechas = sorted({x["fecha"] for x in hist})
-        if fechas:
+        if fechas and fechas[-1] == dia:        # si hoy no operaron futuros (feriado de A3, 24/12), no va a la placa
             fu = fechas[-1]
             c = sorted([x for x in hist if x["fecha"] == fu], key=lambda x: x["vencimiento"])[0]
             ca = next((x for x in hist if len(fechas) > 1 and x["fecha"] == fechas[-2] and x["contrato"] == c["contrato"]), None)
