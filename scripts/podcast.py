@@ -726,6 +726,32 @@ def guion():
     if t:
         partes.append(t.strip())
 
+    # --- Tesoro: aviso el día en que aparece publicado el cronograma de licitaciones de un semestre nuevo
+    try:
+        T = repo("Licitaciones/main/data/tesoro.json") or {}
+        sem = lambda f: f"{f[:4]}-{1 if int(f[5:7]) <= 6 else 2}"
+        lics = sorted(e["fecha"] for e in T.get("calendario") or [] if e.get("tipo") == "licitacion" and e.get("fecha"))
+        futuros = sorted({sem(f) for f in lics if sem(f) > sem(dia)})
+        ruta_c = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "cronogramas.json")
+        try:
+            vistos = json.load(open(ruta_c, encoding="utf-8"))
+        except Exception:
+            vistos = {}
+        for s in futuros:
+            vistos.setdefault(s, dia)          # primer día en que el podcast lo vio publicado
+        for s in futuros:
+            if vistos[s] != dia: continue
+            fs = [f for f in lics if sem(f) == s]
+            anio, mitad = s.split("-")
+            partes.append(f"En licitaciones del Tesoro, ya está publicado el cronograma del {'primer' if mitad == '1' else 'segundo'} semestre de {n(int(anio))}: "
+                          f"son {n(len(fs), 'f')} licitaciones y la primera será el {fecha_txt(fs[0])}.")
+            datos.setdefault("post", []).append(f"🏛️ Cronograma de licitaciones {mitad}° sem. {anio}: 1ª el {fs[0][8:10]}/{fs[0][5:7]}")
+            break
+        os.makedirs(os.path.dirname(ruta_c), exist_ok=True)
+        json.dump(vistos, open(ruta_c, "w", encoding="utf-8"), indent=1)
+    except Exception as e:
+        print("Cronograma Tesoro:", e)
+
     # --- ONs
     A = repo("Licitaciones/main/data/a3.json") or {}
     lic = A.get("licitaciones") or []
@@ -734,12 +760,20 @@ def guion():
         k = (x.get("emisor"), (x.get("fin") or "")[:10], x.get("adjudicado"))
         if x.get("estado") == "finalizada" and x.get("adjudicado") and k not in vistos:
             vistos.add(k); fin.append(x)
+    # lo que ya dijo el episodio anterior no se repite (acumulado del mes sin cambios, colocaciones ya contadas, las mismas que licitan)
+    try:
+        ant = next((e.get("guion") or "" for e in json.load(open(os.path.join(RAIZ, "episodios.json"), encoding="utf-8"))
+                    if e.get("fecha", "") < dia), "")
+    except Exception:
+        ant = ""
     mes = [x for x in fin if (x.get("fin") or x.get("inicio") or "")[:7] == dia[:7]]
+    hay_on = False
     if mes:
         usd = sum(x["adjudicado"] for x in mes if "USD" in (x.get("moneda") or ""))
         t = f"En obligaciones negociables, en {MESES[int(dia[5:7]) - 1]} ya se colocaron {n(len(mes), 'f')} emisiones"
         t += f", por {millones(usd / 1e6)} de dólares." if usd else "."
-        partes.append(t)
+        if t.lower() not in ant.lower():
+            partes.append(t); hay_on = True
     # resultados: lo que se colocó hoy (y el día hábil anterior, que A3 suele publicar al día siguiente)
     d0 = date.fromisoformat(dia); d1 = d0 - timedelta(days=1)
     while d1.weekday() >= 5: d1 -= timedelta(days=1)
@@ -761,16 +795,20 @@ def guion():
         for x in res: por.setdefault(nom_emisor(x.get("emisor")), []).append(x)
         frases = [f"{em} colocó " + " y ".join(monto_on(x["adjudicado"], x.get("moneda")) + corte_on(x.get("corte")) for x in xs[:3])
                   for em, xs in list(por.items())[:5]]
+        frases = [f for f in frases if f.lower() not in ant.lower()]
+        if not frases: continue
         cuando_on = "Hoy" if dd == d0 else f"El {DIAS[dd.weekday()]}"
         t = f"{cuando_on}, " + "; ".join(frases) + "."
-        if partes and partes[-1].startswith("En obligaciones negociables"): partes[-1] += " " + t
-        else: partes.append("En obligaciones negociables. " + t)
+        if hay_on: partes[-1] += " " + t
+        else: partes.append("En obligaciones negociables. " + t); hay_on = True
     hoy_ons = list(dict.fromkeys(nom_emisor(x.get("emisor")) for x in lic if x.get("estado") == "en_curso" and x.get("emisor")))
+    lic_ant = (re.search(r"licitando obligaciones negociables ([^.]*)\.", ant) or [None, ""])[1]
+    hoy_ons = [e for e in hoy_ons if e not in lic_ant]      # si ya se nombró ayer (licitación de varios días), no se repite
     if hoy_ons:
         nombres = hoy_ons[:4] + ([f"{n(len(hoy_ons) - 4, 'f')} más"] if len(hoy_ons) > 4 else [])
         t = (f"Hoy está licitando obligaciones negociables {hoy_ons[0]}." if len(hoy_ons) == 1
              else f"Hoy están licitando obligaciones negociables {lista_txt(nombres)}.")
-        if mes: partes[-1] += " " + t
+        if hay_on: partes[-1] += " " + t
         else: partes.append(t)
 
     # --- FCI
