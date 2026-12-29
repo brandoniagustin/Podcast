@@ -440,6 +440,12 @@ def variacion(v, d=2):
     return f"{'una suba' if v > 0 else 'una baja'} de {dec(v, d)} por ciento"
 
 
+def con_variacion(v, d=2):
+    """', con una suba de 0,5 por ciento' / ', sin cambios' (nunca 'con sin cambios')."""
+    t = variacion(v, d)
+    return "" if not t else f", {t}" if t == "sin cambios" else f", con {t}"
+
+
 def ar(v, d=2):
     """1662.91 -> '1.662,91' (formato argentino, para el texto del post)."""
     return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
@@ -544,7 +550,7 @@ def guion():
         (mep, ccl), prev = calc(serie[-1]), calc(serie[-2])
         t = f"Arrancamos por el dólar. El MEP cerró en {pesos(mep)}"
         if prev:
-            t += f", con {variacion((mep / prev[0] - 1) * 100)}"
+            t += con_variacion((mep / prev[0] - 1) * 100)
         datos.setdefault("post", []).append(f"💵 MEP: ${ar(mep)}" + (f" ({(mep / prev[0] - 1) * 100:+.2f}%)".replace(".", ",") if prev else ""))
         t += f". El cable terminó en {pesos(round(ccl))}, y el canje quedó en {dec((ccl / mep - 1) * 100, 1)} por ciento."
         may = serie[-1].get("may")
@@ -564,7 +570,7 @@ def guion():
     vol = repo("Spot-Futuros/main/data/volumen_a3.json") or []
     if len(a3500) >= 2 and a3500[-1].get("fecha") == dia:     # solo el A3500 de hoy (si todavía no salió, no se dice el de ayer)
         a, b = a3500[-1]["a3500"], a3500[-2]["a3500"]
-        t = f"En el mercado mayorista, el tipo de cambio de referencia cerró en {pesos(a)}, con {variacion((a / b - 1) * 100)}."
+        t = f"En el mercado mayorista, el tipo de cambio de referencia cerró en {pesos(a)}{con_variacion((a / b - 1) * 100)}."
         if vol and vol[-1].get("fecha") == dia:
             tot = (vol[-1].get("transferencia") or 0) + (vol[-1].get("mep") or 0)
             t += f" En el spot se operaron {millones(tot / 1e6)} de dólares."
