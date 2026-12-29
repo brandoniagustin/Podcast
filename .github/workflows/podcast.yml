@@ -2,7 +2,7 @@ name: Podcast diario
 
 on:
   schedule:
-    - cron: "30 22 * * 1-5"     # 19:30 de Argentina, de lunes a viernes, después del cierre de los otros bots
+    - cron: "0 21 * * 1-5"      # 18:00 de Argentina, de lunes a viernes. GitHub suele largarlo 30-40 min tarde: arranca antes y espera
   workflow_dispatch:
     inputs:
       forzar:
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   podcast:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,6 +30,29 @@ jobs:
         run: |
           pip install -q edge-tts num2words numpy requests pillow pypdf xlrd
           which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Esperar a las 19:15 y al A3500 del día (solo en la corrida programada)
+        if: github.event_name == 'schedule'
+        run: |
+          python - <<'PY'
+          import time, json, urllib.request
+          from datetime import datetime, timedelta, timezone
+          AR = timezone(timedelta(hours=-3))
+          ahora = lambda: datetime.now(AR)
+          hoy = ahora().date().isoformat()
+          espera = (ahora().replace(hour=19, minute=15, second=0, microsecond=0) - ahora()).total_seconds()
+          if espera > 0:
+              print(f"Esperando {espera/60:.0f} min hasta las 19:15"); time.sleep(espera)
+          url = "https://raw.githubusercontent.com/brandoniagustin/Spot-Futuros/main/data/a3500_diario.json"
+          while ahora().strftime("%H:%M") < "19:24":     # hasta las 19:24 espera el mayorista de hoy; después sale igual
+              try:
+                  d = json.load(urllib.request.urlopen(url + f"?t={time.time():.0f}", timeout=20))
+                  if d and d[-1].get("fecha") == hoy:
+                      print("A3500 de hoy disponible"); break
+              except Exception as e:
+                  print("A3500:", e)
+              time.sleep(60)
+          print("Arranca el episodio:", ahora().strftime("%H:%M"))
+          PY
       - name: Agenda económica (calendario del INDEC)
         continue-on-error: true
         run: python scripts/agenda.py
@@ -51,4 +74,5 @@ jobs:
           git add -A episodios ultimo.mp3 episodios.json feed.xml data historias 2>/dev/null || true
           if git diff --cached --quiet; then echo "Sin episodio nuevo"; exit 0; fi
           git commit -m "Episodio $(TZ=America/Argentina/Buenos_Aires date +%F)"
+          git pull --rebase -q || true
           git push
